@@ -1,30 +1,18 @@
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
-
-const dataDir = mkdtempSync(join(tmpdir(), 'hs-wf-job-caps-'));
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: dataDir,
-});
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
-let db: Database.Database;
 let viewerCookie: string;
 let dashAuthorCookie: string;
 let wfCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string, password: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
@@ -38,16 +26,20 @@ const emptyWorkflow = {
 };
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  const db = env.db;
   await usersRepo(db).create({ username: 'viewer', passwordHash: await hashPassword('viewer123'), roles: ['dashboard_viewer'] });
   await usersRepo(db).create({ username: 'dashAuthor', passwordHash: await hashPassword('dash12345'), roles: ['dashboard_author'] });
   await usersRepo(db).create({ username: 'wf', passwordHash: await hashPassword('wf123456'), roles: ['workflow_author'] });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   viewerCookie = await login('viewer', 'viewer123');
   dashAuthorCookie = await login('dashAuthor', 'dash12345');
   wfCookie = await login('wf', 'wf123456');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('workflow 与 Job 模块能力门禁', () => {

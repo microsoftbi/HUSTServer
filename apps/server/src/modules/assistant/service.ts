@@ -4,6 +4,7 @@ import type { DataModelRow, DataModelsRepo, ModelLabelsRepo } from '../models/re
 import type { ModelStore } from '../models/service.js';
 import type { AssistantConfig } from './config.js';
 import type { AssistantConversationRow, AssistantMessageRow, AssistantRepo } from './repo.js';
+import type { FieldLineageResult } from '../lineage/service.js';
 
 /** 聊天中返回给前端的行数上限（与分析场景一致，避免单次结果过大）。 */
 const RESULT_LIMIT = 200;
@@ -26,6 +27,18 @@ interface LlmPlan {
   sql: string | null;
   answer: string;
   needsClarification: string;
+}
+
+/** 意图识别结果。 */
+interface IntentResult {
+  intent: 'lineage' | 'query';
+  field?: string | null;
+  modelName?: string | null;
+}
+
+/** 血缘追溯器（由路由层注入）。 */
+export interface LineageTracer {
+  traceFieldLineage(modelName: string, fieldName?: string): FieldLineageResult;
 }
 
 export interface AssistantMessageView {
@@ -229,6 +242,118 @@ function buildSystemPrompt(models: DataModelRow[], labelText: string): string {
   ].join('\n');
 }
 
+/** 意图识别提示词：区分血缘问答与数据查询。 */
+function buildIntentPrompt(modelRows: DataModelRow[], selectedModel: string | null): string {
+  const tables = modelRows
+    .map((m) => {
+      let cols: string[] = [];
+      try {
+        cols = (JSON.parse(m.columns) as Array<{ name: string }>).map((c) => c.name);
+      } catch {
+        /* ignore */
+      }
+      return `- ${m.name}（列：${cols.join('、') || '未知'}）`;
+    })
+    .join('\n');
+  return [
+    '你是数据分析助手的意图分类器。请判断用户问题属于「数据血缘问答」还是「数据查询」。',
+    '',
+    '判定规则：',
+    '- 当用户询问某个字段/指标是怎么来的、来源是什么、经过哪些加工、字段口径如何计算时，属于 lineage（血缘问答）。',
+    '- 当用户要求查询数据、统计、汇总、排名、筛选时，属于 query（数据查询）。',
+    '',
+    selectedModel ? `用户当前已选择数据模型：${selectedModel}` : '用户未选择特定数据模型。',
+    '可用数据模型（含列名，用于识别血缘字段）：',
+    tables || '（无）',
+    '',
+    '只输出 JSON，结构如下：',
+    '{"intent": "lineage" | "query", "field": "字段名或 null", "modelName": "模型名或 null"}',
+    '说明：',
+    '- lineage 时，field 填用户询问的字段名（不确定则 null），modelName 填涉及的模型名（用户已选则沿用，否则 null）。',
+    '- query 时，field 与 modelName 均为 null。',
+  ].join('\n');
+}
+
+/** 解析意图识别的 JSON 返回。 */
+function parseIntent(raw: string): IntentResult {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const text = (fenced ? fenced[1] : raw).trim();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('意图识别返回不是合法 JSON');
+  const parsed = JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
+  const intent = parsed.intent === 'lineage' ? 'lineage' : 'query';
+  const field = typeof parsed.field === 'string' ? parsed.field : null;
+  const modelName = typeof parsed.modelName === 'string' ? parsed.modelName : null;
+  return { intent, field, modelName };
+}
+
+/** 把血缘子图序列化成紧凑文本，供大模型汇总。 */
+function stringifyLineageGraph(r: FieldLineageResult): string {
+  const nodeLines = r.nodes.map((n) => {
+    const parts = [`id=${n.id}`, `kind=${n.kind}`, `name=${n.name}`, `wf=${n.workflowName}`, `resolved=${n.resolved}`];
+    if (n.note) parts.push(`note=${n.note}`);
+    if (n.source) parts.push(`source=${n.source}`);
+    return `  - ${parts.join(' | ')}`;
+  });
+  const edgeLines = r.edges.map(
+    (e) => `  - ${e.from} -> ${e.to} | field=${e.field} | ${e.reason}`,
+  );
+  return [
+    `模型：${r.modelName}，目标字段：${r.fieldName}`,
+    `生产者工作流：${r.producers.map((p) => p.workflowName).join('、') || '（未找到）'}`,
+    '节点：',
+    ...nodeLines,
+    '边（上游 -> 下游）：',
+    ...edgeLines,
+    ...(r.jobs.length
+      ? ['关联 Job：', ...r.jobs.map((j) => `  - ${j.jobName}`)]
+      : []),
+  ].join('\n');
+}
+
+/** 血缘汇总提示词：让大模型基于确定性子图生成人类可读的血缘叙述。 */
+function buildLineageSummaryPrompt(modelName: string, fieldName: string, graphText: string): string {
+  return [
+    '你是数据血缘解读助手。下面是系统对数据模型字段做的「确定性血缘追溯」结果（节点与边）。',
+    '请用中文清晰地说明该字段从源数据到目标模型的完整加工链路。',
+    '',
+    `目标模型：${modelName}`,
+    `目标字段：${fieldName}`,
+    '',
+    '血缘图：',
+    graphText,
+    '',
+    '要求：',
+    '1. 按从源到目标的顺序描述每一步变换（如：源文件/表 → 清洗 → 公式 → 聚合 → 透视 → 输出模型）。',
+    '2. 明确指出字段在各节点的来源关系，例如公式字段的表达式、聚合字段的函数与源列、重命名等。',
+    '3. 对于标记为 resolved=false 的节点（join/union 未指定输出字段、动态列等），明确说明「来源不确定」或「需结合实际运行确认」，不要臆造。',
+    '4. 可以引用节点 id 与名称辅助说明，但不要罗列原始 JSON。',
+    '5. 最后用一句话总结该字段的口径（即它最终是怎么算出来的）。',
+    '6. 只输出血缘说明文字，不要 JSON、不要代码块。',
+  ].join('\n');
+}
+
+/** 大模型不可用时的兜底：直接把血缘子图整理成可读文本。 */
+function fallbackLineageText(r: FieldLineageResult): string {
+  const lines: string[] = [
+    `以下是 ${r.modelName}.${r.fieldName} 的字段血缘（按当前工作流定义追溯，未做运行时核对）：`,
+    '',
+  ];
+  for (const n of r.nodes) {
+    const flag = n.resolved ? '' : '（来源不确定）';
+    lines.push(`- [${n.kind}] ${n.name}（工作流：${n.workflowName}）${flag}`);
+    if (n.note) lines.push(`    ${n.note}`);
+    if (n.source) lines.push(`    数据源：${n.source}`);
+  }
+  if (r.jobs.length) {
+    lines.push('');
+    lines.push('关联的编排 Job：');
+    for (const j of r.jobs) lines.push(`- ${j.jobName}`);
+  }
+  return lines.join('\n');
+}
+
 /** 压缩历史对话的提示词：要求保留分析目标、口径与结论，输出纯文本。 */
 const COMPRESS_PROMPT = [
   '你是对话摘要助手。请把下面这段数据分析对话压缩成简洁的中文摘要，供后续问答继续使用。',
@@ -336,8 +461,9 @@ export function createAssistantService(deps: {
   models: DataModelsRepo;
   labels: ModelLabelsRepo;
   repo: AssistantRepo;
+  lineage: LineageTracer;
 }): AssistantService {
-  const { modelStore, models, labels, repo } = deps;
+  const { modelStore, models, labels, repo, lineage } = deps;
 
   return {
     async chat(input) {
@@ -384,6 +510,85 @@ export function createAssistantService(deps: {
       let result: QueryResult | null = null;
       let lastError: string | null = null;
       const rounds: AssistantDebugRound[] = [];
+
+      // 意图识别：区分「血缘问答」与「数据查询」。
+      // 血缘类问题由系统先做确定性字段追溯，再让大模型汇总；查询类问题走原 SQL 流程。
+      const intentPrompt = buildIntentPrompt(modelRows, input.modelName ?? null);
+      const intentMessages: ChatCompletionMessage[] = [
+        { role: 'system', content: intentPrompt },
+        ...(summary
+          ? [{ role: 'system' as const, content: `会话摘要：${summary}` }]
+          : []),
+        { role: 'user', content: question },
+      ];
+      const intentRound: AssistantDebugRound = {
+        attempt: 1,
+        messages: intentMessages.map((m) => ({ role: m.role, content: m.content })),
+      };
+      rounds.push(intentRound);
+      let intent: IntentResult = { intent: 'query' };
+      try {
+        const raw = await callLlm(input.cfg, intentMessages);
+        intentRound.response = raw;
+        intent = parseIntent(raw);
+      } catch (err) {
+        // 意图识别失败时回退为查询意图，保证主流程可用。
+        intentRound.error = (err as Error).message;
+        intent = { intent: 'query' };
+      }
+
+      if (intent.intent === 'lineage') {
+        const lineageModel = (intent.modelName ?? input.modelName ?? '').trim();
+        const lineageField = (intent.field ?? '').trim() || undefined;
+        if (!lineageModel) {
+          const content = '要追溯字段血缘，请先在上方选择一个数据模型，或在问题中明确模型名。';
+          const persisted = repo.appendMessage({
+            conversationId: conversation.id,
+            role: 'assistant',
+            content,
+            sql: null,
+            resultJson: null,
+          });
+          repo.touchConversation(conversation.id);
+          return {
+            conversationId: conversation.id,
+            message: toMessageView(persisted),
+            debug: { model: input.cfg.model, apiBase: input.cfg.apiBase, rounds, sql: null, answer: content, error: null },
+          };
+        }
+        const lineageResult = lineage.traceFieldLineage(lineageModel, lineageField);
+        const graphText = stringifyLineageGraph(lineageResult);
+        const summaryPrompt = buildLineageSummaryPrompt(lineageModel, lineageField ?? '（全部字段）', graphText);
+        const summaryRound: AssistantDebugRound = {
+          attempt: 2,
+          messages: [{ role: 'system', content: summaryPrompt }],
+        };
+        rounds.push(summaryRound);
+        let lineageAnswer = '';
+        try {
+          const raw = await callLlm(input.cfg, [{ role: 'system', content: summaryPrompt }]);
+          summaryRound.response = raw;
+          lineageAnswer = raw.trim();
+        } catch (err) {
+          summaryRound.error = (err as Error).message;
+          // 大模型不可用时的兜底：直接给出结构化血缘文本。
+          lineageAnswer = fallbackLineageText(lineageResult);
+        }
+        const content = lineageAnswer || fallbackLineageText(lineageResult);
+        const persisted = repo.appendMessage({
+          conversationId: conversation.id,
+          role: 'assistant',
+          content,
+          sql: null,
+          resultJson: null,
+        });
+        repo.touchConversation(conversation.id);
+        return {
+          conversationId: conversation.id,
+          message: toMessageView(persisted),
+          debug: { model: input.cfg.model, apiBase: input.cfg.apiBase, rounds, sql: null, answer: content, error: lastError },
+        };
+      }
 
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
         const round: AssistantDebugRound = {

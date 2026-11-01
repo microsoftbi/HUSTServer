@@ -1,8 +1,6 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { createRecorder } from '../src/modules/runs/recorder.js';
 import { runLogsRepo, runsRepo } from '../src/modules/runs/repo.js';
@@ -10,12 +8,7 @@ import { createRunService } from '../src/modules/runs/service.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { workflowsRepo } from '../src/modules/workflows/repo.js';
 import { buildServer } from '../src/server.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 const PAYLOAD = JSON.stringify({ nodes: [], edges: [] });
 
@@ -25,24 +18,29 @@ let recorder: ReturnType<typeof createRecorder>;
 let ownerCookie: string;
 let otherCookie: string;
 let workflowId: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(u: string, p: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   const owner = await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
   await usersRepo(db).create({ username: 'bob', passwordHash: await hashPassword('bob12345'), roles: ['workflow_author'] });
   workflowId = workflowsRepo(db).create({ ownerId: owner.id, name: 'A', payload: PAYLOAD }).id;
   recorder = createRecorder(db);
-  const runService = createRunService({ db, config: cfg, recorder, executor: async ({ onEngineRunId }) => onEngineRunId('eng-1') });
-  app = await buildServer({ db, config: cfg, logger: false, overrides: { recorder, runService } });
+  const runService = createRunService({ db, config: env.config, recorder, executor: async ({ onEngineRunId }) => onEngineRunId('eng-1') });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false, overrides: { recorder, runService } });
   await app.ready();
   ownerCookie = await login('alice', 'alice123');
   otherCookie = await login('bob', 'bob12345');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('runRoutes', () => {

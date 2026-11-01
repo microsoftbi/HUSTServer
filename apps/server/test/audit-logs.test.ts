@@ -1,20 +1,13 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { auditRepo, type AuditAction, type AuditRepo, type AuditResource } from '../src/modules/audit/repo.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { encryptConfig } from '../src/modules/connections/crypto.js';
 import { connectionsRepo } from '../src/modules/connections/repo.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 interface AuditItem {
   id: string;
@@ -39,10 +32,11 @@ let audit: AuditRepo;
 let adminCookie: string;
 let authorCookie: string;
 let adminId: string;
+let env: ReturnType<typeof createTestEnv>;
 
 /** 登录并返回会话 cookie */
 async function login(username: string, password: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
@@ -56,14 +50,14 @@ function auditRequest(query = '', cookie: string | null = adminCookie) {
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   const users = usersRepo(db);
   const admin = await users.create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   adminId = admin.id;
   await users.create({ username: 'author', passwordHash: await hashPassword('author123'), roles: ['workflow_author'] });
   audit = auditRepo(db);
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   adminCookie = await login('admin', 'admin123');
   authorCookie = await login('author', 'author123');
@@ -73,6 +67,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await app.close();
+  env.cleanup();
 });
 
 describe('审计记录字段与查询', () => {
@@ -241,7 +236,7 @@ describe('端到端埋点', () => {
       ownerId: adminId,
       name: '审计测试连接',
       type: 'sqlserver',
-      configEncrypted: encryptConfig({ server: '127.0.0.1', database: 'd' }, cfg.encryptionKey),
+      configEncrypted: encryptConfig({ server: '127.0.0.1', database: 'd' }, env.config.encryptionKey),
       shared: false,
     }).id;
   }
@@ -357,7 +352,7 @@ describe('登录事件合并到审计列表', () => {
     await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'admin', password: 'wrong-pass' },
+      payload: { username: 'admin', password: 'wrong-pass', environment: 'DEV' },
     });
 
     const body = (await auditRequest('?action=login_failed')).json() as AuditBody;
@@ -371,7 +366,7 @@ describe('登录事件合并到审计列表', () => {
     await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'ghost', password: 'whatever' },
+      payload: { username: 'ghost', password: 'whatever', environment: 'DEV' },
     });
 
     const body = (await auditRequest()).json() as AuditBody;
@@ -394,7 +389,7 @@ describe('登录事件合并到审计列表', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'frozen', password: 'frozen123' },
+      payload: { username: 'frozen', password: 'frozen123', environment: 'DEV' },
     });
     expect(res.statusCode).toBe(401);
 
@@ -408,12 +403,12 @@ describe('登录事件合并到审计列表', () => {
     await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'admin', password: 'wrong-pass' },
+      payload: { username: 'admin', password: 'wrong-pass', environment: 'DEV' },
     });
     await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'ghost', password: 'whatever' },
+      payload: { username: 'ghost', password: 'whatever', environment: 'DEV' },
     });
 
     const all = (await auditRequest('?resource=auth')).json() as AuditBody;

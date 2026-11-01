@@ -1,0 +1,2123 @@
+
+Running 345 tests using 1 worker
+
+  ✓    1 [setup] › setup/seed.setup.ts:24:1 › 准备 UAT 基础数据 (240ms)
+  ✓    2 [uat] › specs/01-auth.spec.ts:9:3 › 01 登录鉴权与权限 › UAT-AUTH-001 管理员登录成功并进入工作流 (553ms)
+  ✓    3 [uat] › specs/01-auth.spec.ts:21:3 › 01 登录鉴权与权限 › UAT-AUTH-002 密码错误提示 (383ms)
+  ✓    4 [uat] › specs/01-auth.spec.ts:31:3 › 01 登录鉴权与权限 › UAT-AUTH-003 不存在的用户登录失败 (320ms)
+  ✓    5 [uat] › specs/01-auth.spec.ts:39:3 › 01 登录鉴权与权限 › UAT-AUTH-004 空表单不发起登录 (277ms)
+  ✓    6 [uat] › specs/01-auth.spec.ts:46:3 › 01 登录鉴权与权限 › UAT-AUTH-005 退出登录清除会话 (968ms)
+  ✓    7 [uat] › specs/01-auth.spec.ts:56:3 › 01 登录鉴权与权限 › UAT-AUTH-006 未登录访问受保护页面跳转登录 (256ms)
+  ✓    8 [uat] › specs/01-auth.spec.ts:63:3 › 01 登录鉴权与权限 › UAT-AUTH-007 刷新页面会话保持 (1.4s)
+  ✓    9 [uat] › specs/01-auth.spec.ts:72:3 › 01 登录鉴权与权限 › UAT-AUTH-008 会话 Cookie 安全属性 (151ms)
+  ✓   10 [uat] › specs/01-auth.spec.ts:85:3 › 01 登录鉴权与权限 › UAT-AUTH-009 未登录调用接口返回 401 (102ms)
+  ✓   11 [uat] › specs/01-auth.spec.ts:93:3 › 01 登录鉴权与权限 › UAT-AUTH-010 dashboard_viewer 访问连接管理被拒 (858ms)
+  ✓   12 [uat] › specs/01-auth.spec.ts:101:3 › 01 登录鉴权与权限 › UAT-AUTH-011 workflow_author 菜单与能力 (808ms)
+  ✓   13 [uat] › specs/01-auth.spec.ts:111:3 › 01 登录鉴权与权限 › UAT-AUTH-012 dashboard_author 菜单与能力 (812ms)
+  ✓   14 [uat] › specs/01-auth.spec.ts:119:3 › 01 登录鉴权与权限 › UAT-AUTH-013 dashboard_viewer 仅可查看 (928ms)
+  ✓   15 [uat] › specs/01-auth.spec.ts:128:3 › 01 登录鉴权与权限 › UAT-AUTH-014 非管理员访问审计被拒 (818ms)
+  ✓   16 [uat] › specs/01-auth.spec.ts:135:3 › 01 登录鉴权与权限 › UAT-AUTH-015 非管理员访问用户管理被拒 (819ms)
+  ✓   17 [uat] › specs/01-auth.spec.ts:141:3 › 01 登录鉴权与权限 › UAT-AUTH-016 非管理员访问系统设置被拒 (814ms)
+  ✓   18 [uat] › specs/01-auth.spec.ts:147:3 › 01 登录鉴权与权限 › UAT-AUTH-017 禁用用户后无法登录 (863ms)
+  ✓   19 [uat] › specs/01-auth.spec.ts:164:3 › 01 登录鉴权与权限 › UAT-AUTH-018 重新启用用户后可登录 (905ms)
+  ✓   20 [uat] › specs/01-auth.spec.ts:182:3 › 01 登录鉴权与权限 › UAT-AUTH-019 登录日志记录成功与失败 (779ms)
+  ✓   21 [uat] › specs/01-auth.spec.ts:195:3 › 01 登录鉴权与权限 › UAT-AUTH-020 审计日志包含登录事件 (1.4s)
+  ✓   22 [uat] › specs/02-connections.spec.ts:36:3 › 02 数据连接管理 › UAT-CONN-001 连接列表展示 (1.4s)
+  -   23 [uat] › specs/02-connections.spec.ts:61:3 › 02 数据连接管理 › UAT-CONN-002 新建连接成功
+  ✓   24 [uat] › specs/02-connections.spec.ts:76:3 › 02 数据连接管理 › UAT-CONN-003 名称必填 (969ms)
+  ✓   25 [uat] › specs/02-connections.spec.ts:99:3 › 02 数据连接管理 › UAT-CONN-004 服务器必填 (899ms)
+  ✓   26 [uat] › specs/02-connections.spec.ts:119:3 › 02 数据连接管理 › UAT-CONN-005 默认端口 (906ms)
+  ✓   27 [uat] › specs/02-connections.spec.ts:129:3 › 02 数据连接管理 › UAT-CONN-006 未测试时数据库不可选 (867ms)
+  ✓   28 [uat] › specs/02-connections.spec.ts:138:3 › 02 数据连接管理 › UAT-CONN-007 连接不可达 (945ms)
+  ✘   29 [uat] › specs/02-connections.spec.ts:163:3 › 02 数据连接管理 › UAT-CONN-008 编辑时密码留空沿用 (1.5s)
+  ✓   30 [uat] › specs/02-connections.spec.ts:200:3 › 02 数据连接管理 › UAT-CONN-009 密码掩码 (1.6s)
+  ✓   31 [uat] › specs/02-connections.spec.ts:228:3 › 02 数据连接管理 › UAT-CONN-010 共享给所有用户 (2.7s)
+  ✓   32 [uat] › specs/02-connections.spec.ts:265:3 › 02 数据连接管理 › UAT-CONN-011 非管理员不可共享 (1.4s)
+  ✓   33 [uat] › specs/02-connections.spec.ts:292:3 › 02 数据连接管理 › UAT-CONN-012 越权编辑/删除 (2.0s)
+  ✓   34 [uat] › specs/02-connections.spec.ts:321:3 › 02 数据连接管理 › UAT-CONN-013 删除连接 (1.5s)
+  -   35 [uat] › specs/02-connections.spec.ts:353:3 › 02 数据连接管理 › UAT-CONN-014 解密异常降级
+  ✓   36 [uat] › specs/02-connections.spec.ts:360:3 › 02 数据连接管理 › UAT-CONN-015 工作流级连接页 (2.1s)
+  ✓   37 [uat] › specs/03-explore.spec.ts:32:3 › 03 数据探索 › UAT-EXPL-001 页面初始状态 (1.2s)
+  ✓   38 [uat] › specs/03-explore.spec.ts:48:3 › 03 数据探索 › UAT-EXPL-002 未连接直接查询 (1.2s)
+  -   39 [uat] › specs/03-explore.spec.ts:60:3 › 03 数据探索 › UAT-EXPL-003 连接并加载对象树
+  -   40 [uat] › specs/03-explore.spec.ts:67:3 › 03 数据探索 › UAT-EXPL-004 点击表自动生成 SQL
+  -   41 [uat] › specs/03-explore.spec.ts:75:3 › 03 数据探索 › UAT-EXPL-005 执行查询并展示结果
+  ✓   42 [uat] › specs/03-explore.spec.ts:84:3 › 03 数据探索 › UAT-EXPL-006 空 SQL (1.2s)
+  ✓   43 [uat] › specs/03-explore.spec.ts:95:3 › 03 数据探索 › UAT-EXPL-007 拒绝写操作 (1.3s)
+  ✓   44 [uat] › specs/03-explore.spec.ts:120:3 › 03 数据探索 › UAT-EXPL-008 拒绝多语句 (1.3s)
+  ✓   45 [uat] › specs/03-explore.spec.ts:134:3 › 03 数据探索 › UAT-EXPL-009 允许带注释/结尾分号 (1.0s)
+  ✓   46 [uat] › specs/03-explore.spec.ts:149:3 › 03 数据探索 › UAT-EXPL-010 WITH 查询 (1.3s)
+  ✓   47 [uat] › specs/03-explore.spec.ts:163:3 › 03 数据探索 › UAT-EXPL-011 数据模型数据源 (1.1s)
+  -   48 [uat] › specs/03-explore.spec.ts:184:3 › 03 数据探索 › UAT-EXPL-012 结果截断提示
+  ✓   49 [uat] › specs/03-explore.spec.ts:190:3 › 03 数据探索 › UAT-EXPL-013 SQL 错误展示 (1.4s)
+  ✓   50 [uat] › specs/03-explore.spec.ts:211:3 › 03 数据探索 › UAT-EXPL-014 无权限访问 (806ms)
+  ✓   51 [uat] › specs/04-workflow-designer.spec.ts:132:3 › 04 工作流设计器 › UAT-WF-001 工作流列表 (2.0s)
+  ✘   52 [uat] › specs/04-workflow-designer.spec.ts:160:3 › 04 工作流设计器 › UAT-WF-002 上传工作流成功 (1.5s)
+  ✓   53 [uat] › specs/04-workflow-designer.spec.ts:199:3 › 04 工作流设计器 › UAT-WF-003 上传非法文件 (1.5s)
+  ✓   54 [uat] › specs/04-workflow-designer.spec.ts:210:3 › 04 工作流设计器 › UAT-WF-004 未选择文件时不提交 (2.2s)
+  ✓   55 [uat] › specs/04-workflow-designer.spec.ts:224:3 › 04 工作流设计器 › UAT-WF-005 四种输入绑定方式 (1.5s)
+  ✓   56 [uat] › specs/04-workflow-designer.spec.ts:258:3 › 04 工作流设计器 › UAT-WF-006 新建空白画布 (1.5s)
+  ✓   57 [uat] › specs/04-workflow-designer.spec.ts:270:3 › 04 工作流设计器 › UAT-WF-007 拖拽添加节点 (1.8s)
+  ✓   58 [uat] › specs/04-workflow-designer.spec.ts:279:3 › 04 工作流设计器 › UAT-WF-008 搜索节点并添加到画布 (1.8s)
+  ✓   59 [uat] › specs/04-workflow-designer.spec.ts:291:3 › 04 工作流设计器 › UAT-WF-009 节点分类展示（24 类） (1.5s)
+  ✓   60 [uat] › specs/04-workflow-designer.spec.ts:313:3 › 04 工作流设计器 › UAT-WF-010 连线 (2.1s)
+  ✘   61 [uat] › specs/04-workflow-designer.spec.ts:345:3 › 04 工作流设计器 › UAT-WF-011 非法连线（自连） (45.1s)
+  ✓   62 [uat] › specs/04-workflow-designer.spec.ts:368:3 › 04 工作流设计器 › UAT-WF-012 删除节点与连线 (2.0s)
+  ✓   63 [uat] › specs/04-workflow-designer.spec.ts:392:3 › 04 工作流设计器 › UAT-WF-013 节点配置缺失提示 (1.4s)
+  ✓   64 [uat] › specs/04-workflow-designer.spec.ts:410:3 › 04 工作流设计器 › UAT-WF-014 画布快捷键 (1.8s)
+  ✓   65 [uat] › specs/04-workflow-designer.spec.ts:428:3 › 04 工作流设计器 › UAT-WF-015 节点右键菜单 (1.8s)
+  ✓   66 [uat] › specs/04-workflow-designer.spec.ts:450:3 › 04 工作流设计器 › UAT-WF-016 禁用节点（输入透传） (2.3s)
+  ✓   67 [uat] › specs/04-workflow-designer.spec.ts:478:3 › 04 工作流设计器 › UAT-WF-017 保存工作流不写入明文密码 (1.9s)
+  ✘   68 [uat] › specs/04-workflow-designer.spec.ts:504:3 › 04 工作流设计器 › UAT-WF-018 未保存离开确认 (13.3s)
+  ✓   69 [uat] › specs/04-workflow-designer.spec.ts:526:3 › 04 工作流设计器 › UAT-WF-019 运行中锁定画布 (4.5s)
+  ✓   70 [uat] › specs/04-workflow-designer.spec.ts:546:3 › 04 工作流设计器 › UAT-WF-020 CSV 输入（40 行与错误路径） (1.6s)
+  -   71 [uat] › specs/04-workflow-designer.spec.ts:577:3 › 04 工作流设计器 › UAT-WF-021 Excel 输入
+  -   72 [uat] › specs/04-workflow-designer.spec.ts:582:3 › 04 工作流设计器 › UAT-WF-022 SQL Server 输入
+  ✓   73 [uat] › specs/04-workflow-designer.spec.ts:587:3 › 04 工作流设计器 › UAT-WF-023 文本输入 (1.2s)
+  ✓   74 [uat] › specs/04-workflow-designer.spec.ts:608:3 › 04 工作流设计器 › UAT-WF-024 选择列 (1.2s)
+  ✘   75 [uat] › specs/04-workflow-designer.spec.ts:636:3 › 04 工作流设计器 › UAT-WF-025 过滤双输出 (1.3s)
+  ✓   76 [uat] › specs/04-workflow-designer.spec.ts:660:3 › 04 工作流设计器 › UAT-WF-026 联接 (1.3s)
+  ✓   77 [uat] › specs/04-workflow-designer.spec.ts:687:3 › 04 工作流设计器 › UAT-WF-027 并集 (1.2s)
+  ✓   78 [uat] › specs/04-workflow-designer.spec.ts:713:3 › 04 工作流设计器 › UAT-WF-028 汇总 (1.2s)
+  ✓   79 [uat] › specs/04-workflow-designer.spec.ts:736:3 › 04 工作流设计器 › UAT-WF-029 排序 (1.2s)
+  ✓   80 [uat] › specs/04-workflow-designer.spec.ts:757:3 › 04 工作流设计器 › UAT-WF-030 公式 (1.2s)
+  ✓   81 [uat] › specs/04-workflow-designer.spec.ts:779:3 › 04 工作流设计器 › UAT-WF-031 查找替换 (1.2s)
+  ✘   82 [uat] › specs/04-workflow-designer.spec.ts:804:3 › 04 工作流设计器 › UAT-WF-032 唯一值双输出 (1.2s)
+  ✓   83 [uat] › specs/04-workflow-designer.spec.ts:826:3 › 04 工作流设计器 › UAT-WF-033 抽样各模式 (2.1s)
+  ✓   84 [uat] › specs/04-workflow-designer.spec.ts:860:3 › 04 工作流设计器 › UAT-WF-034 数据清洗 (1.2s)
+  ✓   85 [uat] › specs/04-workflow-designer.spec.ts:881:3 › 04 工作流设计器 › UAT-WF-035 累计值 (1.2s)
+  ✓   86 [uat] › specs/04-workflow-designer.spec.ts:903:3 › 04 工作流设计器 › UAT-WF-036 分列 (1.2s)
+  ✓   87 [uat] › specs/04-workflow-designer.spec.ts:925:3 › 04 工作流设计器 › UAT-WF-037 交叉表 (1.2s)
+  ✘   88 [uat] › specs/04-workflow-designer.spec.ts:950:3 › 04 工作流设计器 › UAT-WF-038 转置 (1.2s)
+  ✓   89 [uat] › specs/04-workflow-designer.spec.ts:973:3 › 04 工作流设计器 › UAT-WF-039 数据模型输出（非法名阻止运行） (2.3s)
+  ✓   90 [uat] › specs/04-workflow-designer.spec.ts:1006:3 › 04 工作流设计器 › UAT-WF-040 模型同名冲突（覆盖与报错） (1.6s)
+  ✓   91 [uat] › specs/04-workflow-designer.spec.ts:1036:3 › 04 工作流设计器 › UAT-WF-041 CSV 与 Excel 输出 (1.2s)
+  -   92 [uat] › specs/04-workflow-designer.spec.ts:1058:3 › 04 工作流设计器 › UAT-WF-042 SQL Server 输出
+  ✓   93 [uat] › specs/04-workflow-designer.spec.ts:1063:3 › 04 工作流设计器 › UAT-WF-043 浏览输出 (1.8s)
+  ✓   94 [uat] › specs/04-workflow-designer.spec.ts:1092:3 › 04 工作流设计器 › UAT-WF-044 无工作流权限 (1.4s)
+  ✓   95 [uat] › specs/05-workflow-runs.spec.ts:74:3 › 05 工作流运行 › UAT-RUN-001 详情页立即运行 (907ms)
+  ✓   96 [uat] › specs/05-workflow-runs.spec.ts:92:3 › 05 工作流运行 › UAT-RUN-002 设计器运行（先保存） (1.6s)
+  ✓   97 [uat] › specs/05-workflow-runs.spec.ts:105:3 › 05 工作流运行 › UAT-RUN-003 节点状态展示 (1.8s)
+  ✘   98 [uat] › specs/05-workflow-runs.spec.ts:126:3 › 05 工作流运行 › UAT-RUN-004 节点失败处理 (136ms)
+  ✘   99 [uat] › specs/05-workflow-runs.spec.ts:154:3 › 05 工作流运行 › UAT-RUN-005 失败自动重试 (183ms)
+  ✓  100 [uat] › specs/05-workflow-runs.spec.ts:176:3 › 05 工作流运行 › UAT-RUN-006 取消运行 (1.3s)
+  ✓  101 [uat] › specs/05-workflow-runs.spec.ts:190:3 › 05 工作流运行 › UAT-RUN-007 运行至此 (1.2s)
+  ✓  102 [uat] › specs/05-workflow-runs.spec.ts:204:3 › 05 工作流运行 › UAT-RUN-008 缓存与复用 (1.2s)
+  ✓  103 [uat] › specs/05-workflow-runs.spec.ts:221:3 › 05 工作流运行 › UAT-RUN-009 缓存过期 (1.2s)
+  ✓  104 [uat] › specs/05-workflow-runs.spec.ts:236:3 › 05 工作流运行 › UAT-RUN-010 节点数据预览 (1.9s)
+  ✓  105 [uat] › specs/05-workflow-runs.spec.ts:256:3 › 05 工作流运行 › UAT-RUN-011 运行日志 (1.8s)
+  ✓  106 [uat] › specs/05-workflow-runs.spec.ts:273:3 › 05 工作流运行 › UAT-RUN-012 运行历史 (2.3s)
+  ✓  107 [uat] › specs/05-workflow-runs.spec.ts:293:3 › 05 工作流运行 › UAT-RUN-013 并发限制 (3.9s)
+  ✓  108 [uat] › specs/05-workflow-runs.spec.ts:316:3 › 05 工作流运行 › UAT-RUN-014 运行详情结构 (1.8s)
+  ✓  109 [uat] › specs/05-workflow-runs.spec.ts:339:3 › 05 工作流运行 › UAT-RUN-015 越权查看运行 (2.4s)
+  ✓  110 [uat] › specs/06-jobs.spec.ts:110:3 › 06 Job 编排 › UAT-JOB-001 Job 列表 (1.4s)
+  ✓  111 [uat] › specs/06-jobs.spec.ts:137:3 › 06 Job 编排 › UAT-JOB-002 新建 Job (1.0s)
+  ✘  112 [uat] › specs/06-jobs.spec.ts:151:3 › 06 Job 编排 › UAT-JOB-003 添加工作流节点 (45.1s)
+  -  113 [uat] › specs/06-jobs.spec.ts:182:3 › 06 Job 编排 › UAT-JOB-004 添加 SQL 节点
+  ✘  114 [uat] › specs/06-jobs.spec.ts:187:3 › 06 Job 编排 › UAT-JOB-005 添加加载模型节点 (45.1s)
+  ✓  115 [uat] › specs/06-jobs.spec.ts:216:3 › 06 Job 编排 › UAT-JOB-006 节点检查器 (1.9s)
+  ✘  116 [uat] › specs/06-jobs.spec.ts:250:3 › 06 Job 编排 › UAT-JOB-007 保存校验 (45.1s)
+  ✓  117 [uat] › specs/06-jobs.spec.ts:273:3 › 06 Job 编排 › UAT-JOB-008 环路检测 (865ms)
+  ✓  118 [uat] › specs/06-jobs.spec.ts:287:3 › 06 Job 编排 › UAT-JOB-009 节点 key 与规模限制 (804ms)
+  ✓  119 [uat] › specs/06-jobs.spec.ts:304:3 › 06 Job 编排 › UAT-JOB-010 每天调度 (1.4s)
+  ✓  120 [uat] › specs/06-jobs.spec.ts:325:3 › 06 Job 编排 › UAT-JOB-011 每周与每月调度 (1.4s)
+  ✓  121 [uat] › specs/06-jobs.spec.ts:352:3 › 06 Job 编排 › UAT-JOB-012 自定义 cron (809ms)
+  ✓  122 [uat] › specs/06-jobs.spec.ts:374:3 › 06 Job 编排 › UAT-JOB-014 ⌘S 保存 (1.5s)
+  ✓  123 [uat] › specs/06-jobs.spec.ts:395:3 › 06 Job 编排 › UAT-JOB-015 未保存禁止运行 (1.5s)
+  ✓  124 [uat] › specs/06-jobs.spec.ts:418:3 › 06 Job 编排 › UAT-JOB-016 手动运行 Job (1.5s)
+  ✓  125 [uat] › specs/06-jobs.spec.ts:442:3 › 06 Job 编排 › UAT-JOB-017 失败策略（中止与继续） (1.8s)
+  ✘  126 [uat] › specs/06-jobs.spec.ts:489:3 › 06 Job 编排 › UAT-JOB-018 跳过与禁用节点 (1.4s)
+  ✓  127 [uat] › specs/06-jobs.spec.ts:517:3 › 06 Job 编排 › UAT-JOB-019 取消 Job 运行（重复取消 409） (2.0s)
+  ✘  128 [uat] › specs/06-jobs.spec.ts:540:3 › 06 Job 编排 › UAT-JOB-020 Job 日志 (1.9s)
+  ✓  129 [uat] › specs/06-jobs.spec.ts:565:3 › 06 Job 编排 › UAT-JOB-021 导入 Job (1.5s)
+  ✓  130 [uat] › specs/06-jobs.spec.ts:595:3 › 06 Job 编排 › UAT-JOB-022 导出 Job (1.5s)
+  ✓  131 [uat] › specs/06-jobs.spec.ts:618:3 › 06 Job 编排 › UAT-JOB-023 删除 Job (1.5s)
+  ✘  132 [uat] › specs/06-jobs.spec.ts:639:3 › 06 Job 编排 › UAT-JOB-024 Job 串行执行 (5.8s)
+  ✓  133 [uat] › specs/06-jobs.spec.ts:669:3 › 06 Job 编排 › UAT-JOB-025 无权限访问 (870ms)
+  ✘  134 [uat] › specs/06-jobs.spec.ts:679:3 › 06 Job 编排 › UAT-JOB-013 时区配置 (830ms)
+  ✓  135 [uat] › specs/07-models.spec.ts:97:3 › 07 数据模型 › UAT-MODEL-001 模型列表 (925ms)
+  ✓  136 [uat] › specs/07-models.spec.ts:123:3 › 07 数据模型 › UAT-MODEL-002 从资源文件新建 (1.0s)
+  -  137 [uat] › specs/07-models.spec.ts:153:8 › 07 数据模型 › UAT-MODEL-003 从 SQL Server 新建（环境未提供可用连接）
+  ✓  138 [uat] › specs/07-models.spec.ts:155:3 › 07 数据模型 › UAT-MODEL-004 模型名非法 (1.0s)
+  ✘  139 [uat] › specs/07-models.spec.ts:178:3 › 07 数据模型 › UAT-MODEL-005 同名模型覆盖确认 (55.0s)
+  ✓  140 [uat] › specs/07-models.spec.ts:215:3 › 07 数据模型 › UAT-MODEL-006 数据预览 (976ms)
+  ✓  141 [uat] › specs/07-models.spec.ts:238:3 › 07 数据模型 › UAT-MODEL-007 透视分析与行列合计 (815ms)
+  ✓  142 [uat] › specs/07-models.spec.ts:297:3 › 07 数据模型 › UAT-MODEL-008 透视数量限制 (823ms)
+  ✓  143 [uat] › specs/07-models.spec.ts:352:3 › 07 数据模型 › UAT-MODEL-009 聚合与去重 (830ms)
+  ✘  144 [uat] › specs/07-models.spec.ts:407:3 › 07 数据模型 › UAT-MODEL-010 统计信息 (821ms)
+  ✓  145 [uat] › specs/07-models.spec.ts:448:3 › 07 数据模型 › UAT-MODEL-011 列类型配置 (895ms)
+  ✓  146 [uat] › specs/07-models.spec.ts:500:3 › 07 数据模型 › UAT-MODEL-012 列类型恢复原始 (833ms)
+  -  147 [uat] › specs/07-models.spec.ts:533:8 › 07 数据模型 › UAT-MODEL-013 列重命名（当前模型仅支持整模型重命名，无列重命名接口）
+  ✓  148 [uat] › specs/07-models.spec.ts:535:3 › 07 数据模型 › UAT-MODEL-014 数据标签 (827ms)
+  ✓  149 [uat] › specs/07-models.spec.ts:571:3 › 07 数据模型 › UAT-MODEL-015 删除模型 (1.5s)
+  ✘  150 [uat] › specs/07-models.spec.ts:626:3 › 07 数据模型 › UAT-MODEL-016 刷新模型 (11.0s)
+  ✓  151 [uat] › specs/07-models.spec.ts:664:3 › 07 数据模型 › UAT-MODEL-017 只读账号访问 (968ms)
+  ✓  152 [uat] › specs/08-resources.spec.ts:53:3 › 08 资源库 › UAT-RES-001 资源库初始状态 (817ms)
+  ✓  153 [uat] › specs/08-resources.spec.ts:71:3 › 08 资源库 › UAT-RES-002 新建文件夹 (1.5s)
+  ✓  154 [uat] › specs/08-resources.spec.ts:102:3 › 08 资源库 › UAT-RES-003 上传文件 (1.5s)
+  ✓  155 [uat] › specs/08-resources.spec.ts:131:3 › 08 资源库 › UAT-RES-004 上传类型限制 (801ms)
+  ✓  156 [uat] › specs/08-resources.spec.ts:142:3 › 08 资源库 › UAT-RES-005 同名上传 (811ms)
+  ✓  157 [uat] › specs/08-resources.spec.ts:164:3 › 08 资源库 › UAT-RES-006 下载文件 (1.6s)
+  ✓  158 [uat] › specs/08-resources.spec.ts:194:3 › 08 资源库 › UAT-RES-007 重命名 (1.6s)
+  ✘  159 [uat] › specs/08-resources.spec.ts:242:3 › 08 资源库 › UAT-RES-008 拖拽移动 (45.1s)
+  ✓  160 [uat] › specs/08-resources.spec.ts:278:3 › 08 资源库 › UAT-RES-009 非法移动 (866ms)
+  ✓  161 [uat] › specs/08-resources.spec.ts:312:3 › 08 资源库 › UAT-RES-010 删除文件 (1.6s)
+  ✓  162 [uat] › specs/08-resources.spec.ts:350:3 › 08 资源库 › UAT-RES-011 删除文件夹 (1.5s)
+  ✓  163 [uat] › specs/08-resources.spec.ts:379:3 › 08 资源库 › UAT-RES-012 多选操作 (1.8s)
+  ✓  164 [uat] › specs/08-resources.spec.ts:420:3 › 08 资源库 › UAT-RES-013 视图切换 (1.5s)
+  ✓  165 [uat] › specs/08-resources.spec.ts:449:3 › 08 资源库 › UAT-RES-014 路径越界 (814ms)
+  -  166 [uat] › specs/08-resources.spec.ts:467:3 › 08 资源库 › UAT-RES-015 上传大小上限
+  ✓  167 [uat] › specs/08-resources.spec.ts:475:3 › 08 资源库 › UAT-RES-016 权限差异 (805ms)
+  ✓  168 [uat] › specs/09-dashboard-basics.spec.ts:201:3 › 09 仪表板基础与页面 › UAT-DASH-001 仪表板列表 (839ms)
+  ✓  169 [uat] › specs/09-dashboard-basics.spec.ts:220:3 › 09 仪表板基础与页面 › UAT-DASH-002 新建仪表板 (924ms)
+  ✓  170 [uat] › specs/09-dashboard-basics.spec.ts:246:3 › 09 仪表板基础与页面 › UAT-DASH-003 预览与编辑入口 (1.0s)
+  ✓  171 [uat] › specs/09-dashboard-basics.spec.ts:267:3 › 09 仪表板基础与页面 › UAT-DASH-004 重命名 (2.1s)
+  ✓  172 [uat] › specs/09-dashboard-basics.spec.ts:300:3 › 09 仪表板基础与页面 › UAT-DASH-005 删除仪表板 (1.5s)
+  ✓  173 [uat] › specs/09-dashboard-basics.spec.ts:324:3 › 09 仪表板基础与页面 › UAT-DASH-006 编辑器头部信息 (1.5s)
+  ✓  174 [uat] › specs/09-dashboard-basics.spec.ts:353:3 › 09 仪表板基础与页面 › UAT-DASH-007 自动刷新设置 (2.0s)
+  ✓  175 [uat] › specs/09-dashboard-basics.spec.ts:385:3 › 09 仪表板基础与页面 › UAT-DASH-008 保存 (2.4s)
+  ✓  176 [uat] › specs/09-dashboard-basics.spec.ts:429:3 › 09 仪表板基础与页面 › UAT-DASH-009 未保存离开 (1.7s)
+  ✓  177 [uat] › specs/09-dashboard-basics.spec.ts:462:3 › 09 仪表板基础与页面 › UAT-DASH-010 数据集加载失败 (1.5s)
+  ✓  178 [uat] › specs/09-dashboard-basics.spec.ts:500:3 › 09 仪表板基础与页面 › UAT-DASH-011 左侧视图切换 (1.5s)
+  ✘  179 [uat] › specs/09-dashboard-basics.spec.ts:523:3 › 09 仪表板基础与页面 › UAT-DASH-012 添加资源 CSV 数据集 (1.5m)
+  -  180 [uat] › specs/09-dashboard-basics.spec.ts:556:8 › 09 仪表板基础与页面 › UAT-DASH-013 添加数据库表数据集（环境未提供 SQL Server 连接）
+  ✓  181 [uat] › specs/09-dashboard-basics.spec.ts:558:3 › 09 仪表板基础与页面 › UAT-DASH-014 添加数据模型数据集 (2.9s)
+  ✘  182 [uat] › specs/09-dashboard-basics.spec.ts:578:3 › 09 仪表板基础与页面 › UAT-DASH-015 字段格式设置 (1.5m)
+  ✓  183 [uat] › specs/09-dashboard-basics.spec.ts:631:3 › 09 仪表板基础与页面 › UAT-DASH-016 保存数据集 (3.7s)
+  ✓  184 [uat] › specs/09-dashboard-basics.spec.ts:658:3 › 09 仪表板基础与页面 › UAT-DASH-017 Ribbon 页签 (1.5s)
+  ✓  185 [uat] › specs/09-dashboard-basics.spec.ts:695:3 › 09 仪表板基础与页面 › UAT-DASH-018 新建页面 (1.6s)
+  ✓  186 [uat] › specs/09-dashboard-basics.spec.ts:724:3 › 09 仪表板基础与页面 › UAT-DASH-019 页面重命名/删除 (2.2s)
+  ✓  187 [uat] › specs/09-dashboard-basics.spec.ts:762:3 › 09 仪表板基础与页面 › UAT-DASH-020 页面设置预设尺寸 (2.7s)
+  ✓  188 [uat] › specs/09-dashboard-basics.spec.ts:790:3 › 09 仪表板基础与页面 › UAT-DASH-021 页面自定义尺寸 (2.8s)
+  ✓  189 [uat] › specs/09-dashboard-basics.spec.ts:826:3 › 09 仪表板基础与页面 › UAT-DASH-022 页面背景与壁纸 (2.2s)
+  ✓  190 [uat] › specs/09-dashboard-basics.spec.ts:865:3 › 09 仪表板基础与页面 › UAT-DASH-023 演示模式 (1.5s)
+  ✓  191 [uat] › specs/09-dashboard-basics.spec.ts:890:3 › 09 仪表板基础与页面 › UAT-DASH-024 拖拽与缩放视觉对象 (2.1s)
+  ✓  192 [uat] › specs/09-dashboard-basics.spec.ts:932:3 › 09 仪表板基础与页面 › UAT-DASH-025 网格线与锁定 (2.0s)
+  ✓  193 [uat] › specs/09-dashboard-basics.spec.ts:968:3 › 09 仪表板基础与页面 › UAT-DASH-026 多选与对齐分布 (1.9s)
+  ✓  194 [uat] › specs/09-dashboard-basics.spec.ts:1023:3 › 09 仪表板基础与页面 › UAT-DASH-027 对象右键菜单 (2.1s)
+  ✓  195 [uat] › specs/09-dashboard-basics.spec.ts:1050:3 › 09 仪表板基础与页面 › UAT-DASH-028 只读模式 (858ms)
+  ✓  196 [uat] › specs/09-dashboard-basics.spec.ts:1074:3 › 09 仪表板基础与页面 › UAT-DASH-029 AI 生成入口 (1.5s)
+  ✓  197 [uat] › specs/10-visualizations.spec.ts:136:3 › 10 视觉对象与交互 › UAT-VIS-001 通过图表画廊创建 (1.6s)
+  -  198 [uat] › specs/10-visualizations.spec.ts:167:3 › 10 视觉对象与交互 › UAT-VIS-002 拖字段直接建图
+  ✓  199 [uat] › specs/10-visualizations.spec.ts:173:3 › 10 视觉对象与交互 › UAT-VIS-003 切换图表类型 (1.6s)
+  ✘  200 [uat] › specs/10-visualizations.spec.ts:196:3 › 10 视觉对象与交互 › UAT-VIS-004 字段井命名 (11.5s)
+  ✓  201 [uat] › specs/10-visualizations.spec.ts:251:3 › 10 视觉对象与交互 › UAT-VIS-005 多维度自动成层 (1.5s)
+  ✓  202 [uat] › specs/10-visualizations.spec.ts:280:3 › 10 视觉对象与交互 › UAT-VIS-006 聚合方式 (1.4s)
+  ✓  203 [uat] › specs/10-visualizations.spec.ts:310:3 › 10 视觉对象与交互 › UAT-VIS-007 命名度量 (1.4s)
+  ✓  204 [uat] › specs/10-visualizations.spec.ts:341:3 › 10 视觉对象与交互 › UAT-VIS-008 空数据状态 (1.4s)
+  ✓  205 [uat] › specs/10-visualizations.spec.ts:361:3 › 10 视觉对象与交互 › UAT-VIS-009 柱形图族 (1.4s)
+  ✘  206 [uat] › specs/10-visualizations.spec.ts:415:3 › 10 视觉对象与交互 › UAT-VIS-010 条形图族 (11.4s)
+  ✓  207 [uat] › specs/10-visualizations.spec.ts:448:3 › 10 视觉对象与交互 › UAT-VIS-011 折线/面积族 (1.5s)
+  ✓  208 [uat] › specs/10-visualizations.spec.ts:497:3 › 10 视觉对象与交互 › UAT-VIS-012 折线与柱形组合 (1.4s)
+  ✓  209 [uat] › specs/10-visualizations.spec.ts:526:3 › 10 视觉对象与交互 › UAT-VIS-013 饼图/环形图 (1.4s)
+  ✓  210 [uat] › specs/10-visualizations.spec.ts:563:3 › 10 视觉对象与交互 › UAT-VIS-014 散点图 (1.4s)
+  ✓  211 [uat] › specs/10-visualizations.spec.ts:591:3 › 10 视觉对象与交互 › UAT-VIS-015 树状图 (1.4s)
+  ✓  212 [uat] › specs/10-visualizations.spec.ts:630:3 › 10 视觉对象与交互 › UAT-VIS-016 分解树 (1.5s)
+  ✓  213 [uat] › specs/10-visualizations.spec.ts:674:3 › 10 视觉对象与交互 › UAT-VIS-017 漏斗图 (1.4s)
+  ✓  214 [uat] › specs/10-visualizations.spec.ts:700:3 › 10 视觉对象与交互 › UAT-VIS-018 径向条形图 (1.4s)
+  ✓  215 [uat] › specs/10-visualizations.spec.ts:723:3 › 10 视觉对象与交互 › UAT-VIS-019 表格 (1.4s)
+  ✓  216 [uat] › specs/10-visualizations.spec.ts:758:3 › 10 视觉对象与交互 › UAT-VIS-020 矩阵/透视表 (1.4s)
+  ✓  217 [uat] › specs/10-visualizations.spec.ts:791:3 › 10 视觉对象与交互 › UAT-VIS-021 数值卡 KPI (1.4s)
+  ✓  218 [uat] › specs/10-visualizations.spec.ts:816:3 › 10 视觉对象与交互 › UAT-VIS-022 填充地图 (1.4s)
+  ✓  219 [uat] › specs/10-visualizations.spec.ts:847:3 › 10 视觉对象与交互 › UAT-VIS-023 排序 (2.0s)
+  ✓  220 [uat] › specs/10-visualizations.spec.ts:883:3 › 10 视觉对象与交互 › UAT-VIS-024 Top N (1.9s)
+  ✓  221 [uat] › specs/10-visualizations.spec.ts:919:3 › 10 视觉对象与交互 › UAT-VIS-025 条件格式-数据条/色阶 (2.5s)
+  ✓  222 [uat] › specs/10-visualizations.spec.ts:963:3 › 10 视觉对象与交互 › UAT-VIS-026 条件格式-规则 (2.0s)
+  ✓  223 [uat] › specs/10-visualizations.spec.ts:1009:3 › 10 视觉对象与交互 › UAT-VIS-027 参考线 (2.0s)
+  ✘  224 [uat] › specs/10-visualizations.spec.ts:1043:3 › 10 视觉对象与交互 › UAT-VIS-028 目标带 (11.4s)
+  ✓  225 [uat] › specs/10-visualizations.spec.ts:1071:3 › 10 视觉对象与交互 › UAT-VIS-029 分析页签搜索 (1.5s)
+  ✘  226 [uat] › specs/10-visualizations.spec.ts:1094:3 › 10 视觉对象与交互 › UAT-VIS-030 格式面板 (1.7s)
+  ✘  227 [uat] › specs/10-visualizations.spec.ts:1123:3 › 10 视觉对象与交互 › UAT-VIS-031 交叉筛选 (1.5m)
+  ✘  228 [uat] › specs/10-visualizations.spec.ts:1161:3 › 10 视觉对象与交互 › UAT-VIS-032 钻取 (11.5s)
+  ✓  229 [uat] › specs/10-visualizations.spec.ts:1207:3 › 10 视觉对象与交互 › UAT-VIS-033 焦点模式 (1.5s)
+  ✓  230 [uat] › specs/10-visualizations.spec.ts:1222:3 › 10 视觉对象与交互 › UAT-VIS-034 工具提示 (1.5s)
+  ✓  231 [uat] › specs/10-visualizations.spec.ts:1235:3 › 10 视觉对象与交互 › UAT-VIS-035 装饰元素 (1.4s)
+  -  232 [uat] › specs/10-visualizations.spec.ts:1293:3 › 10 视觉对象与交互 › UAT-VIS-036 复制与删除
+  ✓  233 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:258:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-001 插入切片器 (1.5s)
+  ✓  234 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:284:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-002 列表切片器 (1.6s)
+  ✓  235 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:307:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-003 下拉切片器 (1.5s)
+  ✘  236 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:333:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-004 介于切片器 (11.4s)
+  ✓  237 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:357:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-005 之前/之后切片器 (1.6s)
+  ✓  238 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:398:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-006 相对日期切片器 (1.5s)
+  ✓  239 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:427:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-007 日期字段默认类型 (1.6s)
+  ✘  240 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:453:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-008 层次结构切片器 (1.5m)
+  ✘  241 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:490:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-009 单/多选与全选 (11.6s)
+  ✓  242 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:534:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-010 切片器搜索 (1.5s)
+  ✘  243 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:559:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-011 清除选择 (1.5m)
+  ✘  244 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:582:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-012 外观配置 (11.7s)
+  ✓  245 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:616:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-013 切片器持久化 (2.2s)
+  ✓  246 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:642:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-014 三个作用域 (1.5s)
+  ✓  247 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:725:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-015 基本/区间筛选 (1.5s)
+  ✓  248 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:754:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-016 前 N 筛选 (1.5s)
+  ✘  249 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:783:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-017 锁定与隐藏 (11.5s)
+  ✓  250 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:819:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-018 清除全部 (1.6s)
+  ✓  251 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:842:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-019 同步切片器 (1.5s)
+  ✓  252 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:882:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-020 添加书签 (1.6s)
+  ✘  253 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:920:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-021 应用书签 (1.6s)
+  ✘  254 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:966:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-022 更新/重命名/删除书签 (11.8s)
+  ✘  255 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1013:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-023 书签窗格折叠 (1.5s)
+  ✓  256 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1031:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-024 演示中的书签导航 (1.6s)
+  ✘  257 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1076:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-025 选择窗格图层顺序 (1.5s)
+  ✘  258 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1112:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-026 隐藏视觉对象 (1.7s)
+  ✘  259 [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1141:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-027 Tab 顺序 (1.6s)
+  ✓  260 [uat] › specs/12-export-theme-readonly.spec.ts:106:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-001 导出页面 PNG (1.1s)
+  ✓  261 [uat] › specs/12-export-theme-readonly.spec.ts:119:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-002 导出页面 PDF (1.2s)
+  ✓  262 [uat] › specs/12-export-theme-readonly.spec.ts:131:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-003 复制图像 (975ms)
+  ✓  263 [uat] › specs/12-export-theme-readonly.spec.ts:156:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-004 导出页面 Excel (893ms)
+  ✓  264 [uat] › specs/12-export-theme-readonly.spec.ts:167:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-005 导出页面 CSV (904ms)
+  ✓  265 [uat] › specs/12-export-theme-readonly.spec.ts:181:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-006 视觉对象导出 CSV/Excel (1.0s)
+  ✓  266 [uat] › specs/12-export-theme-readonly.spec.ts:207:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-007 视觉对象导出 PNG (1.1s)
+  ✓  267 [uat] › specs/12-export-theme-readonly.spec.ts:224:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-008 无数据导出 (870ms)
+  ✓  268 [uat] › specs/12-export-theme-readonly.spec.ts:236:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-009 导入主题 (2.1s)
+  ✓  269 [uat] › specs/12-export-theme-readonly.spec.ts:272:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-010 恢复默认主题 (2.7s)
+  ✓  270 [uat] › specs/12-export-theme-readonly.spec.ts:313:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-011 页面视图 (2.6s)
+  ✓  271 [uat] › specs/12-export-theme-readonly.spec.ts:337:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-012 显示开关 (1.7s)
+  ✓  272 [uat] › specs/12-export-theme-readonly.spec.ts:365:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-013 只读页导出 (996ms)
+  ✓  273 [uat] › specs/12-export-theme-readonly.spec.ts:384:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-014 只读页编辑入口 (1.6s)
+  -  274 [uat] › specs/12-export-theme-readonly.spec.ts:406:3 › 12 导出 / 主题 / 只读预览 › UAT-EXP-015 跨浏览器导出
+  -  275 [uat] › specs/13-assistant.spec.ts:49:3 › 13 AI 智能体 › UAT-AI-001 会话列表与新建
+  ✓  276 [uat] › specs/13-assistant.spec.ts:69:3 › 13 AI 智能体 › UAT-AI-002 未配置 API Key (837ms)
+  -  277 [uat] › specs/13-assistant.spec.ts:86:3 › 13 AI 智能体 › UAT-AI-003 自然语言提问
+  -  278 [uat] › specs/13-assistant.spec.ts:105:3 › 13 AI 智能体 › UAT-AI-004 SQL 卡片复制
+  -  279 [uat] › specs/13-assistant.spec.ts:125:3 › 13 AI 智能体 › UAT-AI-005 重跑 SQL
+  -  280 [uat] › specs/13-assistant.spec.ts:144:3 › 13 AI 智能体 › UAT-AI-006 结果分页与截断
+  -  281 [uat] › specs/13-assistant.spec.ts:171:3 › 13 AI 智能体 › UAT-AI-007 指定数据模型
+  -  282 [uat] › specs/13-assistant.spec.ts:187:3 › 13 AI 智能体 › UAT-AI-008 多轮上下文
+  -  283 [uat] › specs/13-assistant.spec.ts:205:3 › 13 AI 智能体 › UAT-AI-009 会话长度与压缩
+  ✓  284 [uat] › specs/13-assistant.spec.ts:232:3 › 13 AI 智能体 › UAT-AI-010 输入限制 (841ms)
+  -  285 [uat] › specs/13-assistant.spec.ts:258:3 › 13 AI 智能体 › UAT-AI-011 调试信息
+  -  286 [uat] › specs/13-assistant.spec.ts:286:3 › 13 AI 智能体 › UAT-AI-012 模型异常
+  ✓  287 [uat] › specs/13-assistant.spec.ts:291:3 › 13 AI 智能体 › UAT-AI-013 只读约束 (804ms)
+  -  288 [uat] › specs/13-assistant.spec.ts:326:3 › 13 AI 智能体 › UAT-AI-014 会话隔离
+  -  289 [uat] › specs/13-assistant.spec.ts:361:3 › 13 AI 智能体 › UAT-AI-015 删除会话
+  ✓  290 [uat] › specs/14-dashboard-agent.spec.ts:129:3 › 14 仪表板 AI 智能体 › UAT-AGT-001 打开智能体抽屉 (964ms)
+  -  291 [uat] › specs/14-dashboard-agent.spec.ts:138:3 › 14 仪表板 AI 智能体 › UAT-AGT-002 无可用模型
+  ✘  292 [uat] › specs/14-dashboard-agent.spec.ts:150:3 › 14 仪表板 AI 智能体 › UAT-AGT-003 需求为空/超长 (11.0s)
+  ✘  293 [uat] › specs/14-dashboard-agent.spec.ts:170:3 › 14 仪表板 AI 智能体 › UAT-AGT-004 生成方案与槽位 (874ms)
+  ✘  294 [uat] › specs/14-dashboard-agent.spec.ts:204:3 › 14 仪表板 AI 智能体 › UAT-AGT-005 槽位确认流程 (876ms)
+  ✘  295 [uat] › specs/14-dashboard-agent.spec.ts:219:3 › 14 仪表板 AI 智能体 › UAT-AGT-006 生成预览限制 (886ms)
+  ✘  296 [uat] › specs/14-dashboard-agent.spec.ts:253:3 › 14 仪表板 AI 智能体 › UAT-AGT-007 应用到画布 (31.0s)
+  ✘  297 [uat] › specs/14-dashboard-agent.spec.ts:267:3 › 14 仪表板 AI 智能体 › UAT-AGT-008 应用后撤销 (31.0s)
+  ✘  298 [uat] › specs/14-dashboard-agent.spec.ts:278:3 › 14 仪表板 AI 智能体 › UAT-AGT-009 重新生成 (31.0s)
+  -  299 [uat] › specs/14-dashboard-agent.spec.ts:296:3 › 14 仪表板 AI 智能体 › UAT-AGT-010 调试信息
+  ✘  300 [uat] › specs/14-dashboard-agent.spec.ts:312:3 › 14 仪表板 AI 智能体 › UAT-AGT-011 无 API Key 降级 (821ms)
+  ✘  301 [uat] › specs/14-dashboard-agent.spec.ts:327:3 › 14 仪表板 AI 智能体 › UAT-AGT-012 字段容错与警告 (868ms)
+  -  302 [uat] › specs/14-dashboard-agent.spec.ts:367:3 › 14 仪表板 AI 智能体 › UAT-AGT-013 生成失败处理
+  ✘  303 [uat] › specs/14-dashboard-agent.spec.ts:372:3 › 14 仪表板 AI 智能体 › UAT-AGT-014 权限限制 (913ms)
+  ✘  304 [uat] › specs/15-system.spec.ts:88:3 › 15 系统管理 › UAT-SYS-001 管理员首页 (11.0s)
+  ✘  305 [uat] › specs/15-system.spec.ts:126:3 › 15 系统管理 › UAT-SYS-002 首页卡片跳转 (941ms)
+  ✓  306 [uat] › specs/15-system.spec.ts:164:3 › 15 系统管理 › UAT-SYS-003 非管理员首页 (872ms)
+  ✓  307 [uat] › specs/15-system.spec.ts:172:3 › 15 系统管理 › UAT-SYS-004 统计加载失败 (1.5s)
+  ✓  308 [uat] › specs/15-system.spec.ts:208:3 › 15 系统管理 › UAT-SYS-005 用户列表 (877ms)
+  ✘  309 [uat] › specs/15-system.spec.ts:232:3 › 15 系统管理 › UAT-SYS-006 新建用户 (902ms)
+  ✘  310 [uat] › specs/15-system.spec.ts:270:3 › 15 系统管理 › UAT-SYS-007 用户名规则 (943ms)
+  ✘  311 [uat] › specs/15-system.spec.ts:294:3 › 15 系统管理 › UAT-SYS-008 密码校验 (926ms)
+  ✓  312 [uat] › specs/15-system.spec.ts:314:3 › 15 系统管理 › UAT-SYS-009 未选角色 (988ms)
+  ✘  313 [uat] › specs/15-system.spec.ts:327:3 › 15 系统管理 › UAT-SYS-010 重复用户名 (866ms)
+  ✘  314 [uat] › specs/15-system.spec.ts:349:3 › 15 系统管理 › UAT-SYS-011 禁用/启用用户 (45.1s)
+  ✓  315 [uat] › specs/15-system.spec.ts:378:3 › 15 系统管理 › UAT-SYS-012 不允许禁用自己 (947ms)
+  ✘  316 [uat] › specs/15-system.spec.ts:392:3 › 15 系统管理 › UAT-SYS-013 重置密码 (45.1s)
+  ✓  317 [uat] › specs/15-system.spec.ts:427:3 › 15 系统管理 › UAT-SYS-014 删除用户 (1.6s)
+  ✘  318 [uat] › specs/15-system.spec.ts:466:3 › 15 系统管理 › UAT-SYS-015 登录日志 (45.1s)
+  ✓  319 [uat] › specs/15-system.spec.ts:510:3 › 15 系统管理 › UAT-SYS-016 设置读取与保存 (1.7s)
+  ✓  320 [uat] › specs/15-system.spec.ts:553:3 › 15 系统管理 › UAT-SYS-017 设置校验 (960ms)
+  ✓  321 [uat] › specs/15-system.spec.ts:598:3 › 15 系统管理 › UAT-SYS-018 共享目录配置 (1.6s)
+  ✘  322 [uat] › specs/15-system.spec.ts:634:3 › 15 系统管理 › UAT-SYS-019 AI 模型配置 (991ms)
+  ✓  323 [uat] › specs/15-system.spec.ts:699:3 › 15 系统管理 › UAT-SYS-020 界面偏好 (1.5s)
+  ✓  324 [uat] › specs/15-system.spec.ts:758:3 › 15 系统管理 › UAT-SYS-021 非管理员访问设置 (796ms)
+  ✓  325 [uat] › specs/15-system.spec.ts:767:3 › 15 系统管理 › UAT-SYS-022 审计列表 (996ms)
+  ✓  326 [uat] › specs/15-system.spec.ts:796:3 › 15 系统管理 › UAT-SYS-023 条件筛选 (1.0s)
+  ✓  327 [uat] › specs/15-system.spec.ts:833:3 › 15 系统管理 › UAT-SYS-024 分页 (1.0s)
+  ✓  328 [uat] › specs/15-system.spec.ts:869:3 › 15 系统管理 › UAT-SYS-025 日志加载到模型 (930ms)
+  ✓  329 [uat] › specs/15-system.spec.ts:922:3 › 15 系统管理 › UAT-SYS-026 非管理员访问审计 (805ms)
+  -  330 [uat] › specs/16-desktop.spec.ts:14:3 › 16 桌面端（Electron） › UAT-DTOP-001 启动页展示
+  -  331 [uat] › specs/16-desktop.spec.ts:18:3 › 16 桌面端（Electron） › UAT-DTOP-002 本地服务自动拉起
+  -  332 [uat] › specs/16-desktop.spec.ts:22:3 › 16 桌面端（Electron） › UAT-DTOP-003 端口随机且仅本机可访问
+  -  333 [uat] › specs/16-desktop.spec.ts:26:3 › 16 桌面端（Electron） › UAT-DTOP-004 启动失败提示
+  -  334 [uat] › specs/16-desktop.spec.ts:30:3 › 16 桌面端（Electron） › UAT-DTOP-005 服务意外退出
+  -  335 [uat] › specs/16-desktop.spec.ts:34:3 › 16 桌面端（Electron） › UAT-DTOP-006 数据目录与 Web 端共用
+  -  336 [uat] › specs/16-desktop.spec.ts:38:3 › 16 桌面端（Electron） › UAT-DTOP-007 密钥持久化
+  -  337 [uat] › specs/16-desktop.spec.ts:42:3 › 16 桌面端（Electron） › UAT-DTOP-008 单实例锁
+  -  338 [uat] › specs/16-desktop.spec.ts:46:3 › 16 桌面端（Electron） › UAT-DTOP-009 退出时正常落盘
+  -  339 [uat] › specs/16-desktop.spec.ts:50:3 › 16 桌面端（Electron） › UAT-DTOP-010 外链与菜单
+  ✘  340 [uat] › specs/17-e2e.spec.ts:224:3 › 17 端到端场景 › UAT-E2E-001 资源 → 工作流 → 模型 → 仪表板 (809ms)
+  ✘  341 [uat] › specs/17-e2e.spec.ts:335:3 › 17 端到端场景 › UAT-E2E-002 上传 xlsx → 运行 → 日志 → 预览 (878ms)
+  ✘  342 [uat] › specs/17-e2e.spec.ts:426:3 › 17 端到端场景 › UAT-E2E-003 Job 编排 + 定时调度 → 模型 → 仪表板刷新 (870ms)
+  ✘  343 [uat] › specs/17-e2e.spec.ts:541:3 › 17 端到端场景 › UAT-E2E-004 模型 → 透视/标签 → 仪表板 (894ms)
+  ✘  344 [uat] › specs/17-e2e.spec.ts:687:3 › 17 端到端场景 › UAT-E2E-005 AI 助手问答 → SQL → 结果 (878ms)
+  ✘  345 [uat] › specs/17-e2e.spec.ts:758:3 › 17 端到端场景 › UAT-E2E-006 仪表板 AI 智能体 → 应用 → 导出 (892ms)
+
+
+  1) [uat] › specs/02-connections.spec.ts:163:3 › 02 数据连接管理 › UAT-CONN-008 编辑时密码留空沿用 ───────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "******"
+    Received: undefined
+
+      192 |       expect(updated.name).toBe(newName);
+      193 |       // 留空不改密码：新配置仍保留密码（返回值为掩码）
+    > 194 |       expect(updated.config.password).toBe('******');
+          |                                       ^
+      195 |     } finally {
+      196 |       await call(page, 'delete', `/api/connections/${created.body.id}`);
+      197 |     }
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/02-connections.spec.ts:194:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-02-connections-02-数据连接管理-UAT-CONN-008-编辑时密码留空沿用-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-02-connections-02-数据连接管理-UAT-CONN-008-编辑时密码留空沿用-uat/error-context.md
+
+  2) [uat] › specs/04-workflow-designer.spec.ts:160:3 › 04 工作流设计器 › UAT-WF-002 上传工作流成功 ─────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      57 | async function getWorkflow(page: Page, id: string): Promise<any> {
+      58 |   const res = await call(page, 'get', `/api/workflows/${id}`);
+    > 59 |   expect(res.status).toBe(200);
+         |                      ^
+      60 |   return res.body;
+      61 | }
+      62 |
+        at getWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:59:22)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:189:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-002-上传工作流成功-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-002-上传工作流成功-uat/error-context.md
+
+  3) [uat] › specs/04-workflow-designer.spec.ts:345:3 › 04 工作流设计器 › UAT-WF-011 非法连线（自连） ────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:49:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:364:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-011-非法连线（自连）-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-011-非法连线（自连）-uat/error-context.md
+
+  4) [uat] › specs/04-workflow-designer.spec.ts:504:3 › 04 工作流设计器 › UAT-WF-018 未保存离开确认 ─────────────
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/workflows$/
+    Received string:  "http://127.0.0.1:8790/workflows/wLTgVFfv8k8a"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 10000ms
+        23 × locator resolved to <html class="" lang="zh-CN" data-ui-theme="classic">…</html>
+           - unexpected value "http://127.0.0.1:8790/workflows/wLTgVFfv8k8a"
+
+
+      519 |     await page.getByRole('button', { name: '返回', exact: true }).click();
+      520 |     await page.getByRole('button', { name: '不保存离开' }).click();
+    > 521 |     await expect(page).toHaveURL(/\/workflows$/);
+          |                        ^
+      522 |     const detail = await getWorkflow(page, s.workflowId);
+      523 |     expect(detail.name).toBe(s.workflowName);
+      524 |   });
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:521:24
+
+    attachment #1: UAT-WF-018｜离开确认 (image/png) ─────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-018-未保存离开确认-uat/attachments/UAT-WF-018｜离开确认-06c9558ef71c2593bbd1a35222ce08e07a936a1c.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-018-未保存离开确认-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-018-未保存离开确认-uat/error-context.md
+
+  5) [uat] › specs/04-workflow-designer.spec.ts:636:3 › 04 工作流设计器 › UAT-WF-025 过滤双输出 ───────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      650 |       expect(detail.run.status).toBe('success');
+      651 |       expect((await preview(page, detail.run.id, 'n2', 'out')).totalRows).toBe(2);
+    > 652 |       expect((await preview(page, detail.run.id, 'n2', 'f')).totalRows).toBe(1);
+          |                                                                         ^
+      653 |       expect((await preview(page, detail.run.id, 'n3')).totalRows).toBe(2);
+      654 |       expect((await preview(page, detail.run.id, 'n4')).totalRows).toBe(1);
+      655 |     } finally {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:652:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-025-过滤双输出-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-025-过滤双输出-uat/error-context.md
+
+  6) [uat] › specs/04-workflow-designer.spec.ts:804:3 › 04 工作流设计器 › UAT-WF-032 唯一值双输出 ──────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      818 |       expect(detail.run.status).toBe('success');
+      819 |       expect((await preview(page, detail.run.id, 'n2', 'out')).totalRows).toBe(2);
+    > 820 |       expect((await preview(page, detail.run.id, 'n2', 'd')).totalRows).toBe(1);
+          |                                                                         ^
+      821 |     } finally {
+      822 |       await removeWorkflow(page, id);
+      823 |     }
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:820:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-032-唯一值双输出-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-032-唯一值双输出-uat/error-context.md
+
+  7) [uat] › specs/04-workflow-designer.spec.ts:950:3 › 04 工作流设计器 › UAT-WF-038 转置 ──────────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "Q1",
+    -   "Q2",
+        "Q1",
+    +   "Q2",
+        "Q2",
+      ]
+
+      965 |       expect(p.totalRows).toBe(4);
+      966 |       expect(p.columns.map((c: any) => c.name)).toEqual(['Region', 'Name', 'Value']);
+    > 967 |       // 转置后每行是「数据列名-值」，行序由引擎按数据列优先排列，这里只校验集合
+          |                                              ^
+      968 |       expect(p.rows.map((r: any) => r.Name).sort()).toEqual(['Q1', 'Q1', 'Q2', 'Q2']);
+      969 |     } finally {
+      970 |       await removeWorkflow(page, id);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/04-workflow-designer.spec.ts:967:46
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-038-转置-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-04-workflow-designer-04-工作流设计器-UAT-WF-038-转置-uat/error-context.md
+
+  8) [uat] › specs/05-workflow-runs.spec.ts:126:3 › 05 工作流运行 › UAT-RUN-004 节点失败处理 ──────────────────
+
+    Error: {"error":"未登录"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 401
+
+      27 | async function createWorkflow(page: Page, name: string, nodes: Array<ReturnType<typeof node>>, edges: Array<ReturnType<typeof edge>>): Promise<string> {
+      28 |   const res = await call(page, 'post', '/api/workflows', { name, workflow: workflow(name, nodes, edges), mappings: [] });
+    > 29 |   expect(res.status, JSON.stringify(res.body)).toBe(201);
+         |                                                ^
+      30 |   return res.body.id as string;
+      31 | }
+      32 |
+        at createWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/05-workflow-runs.spec.ts:29:48)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/05-workflow-runs.spec.ts:130:12
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-05-workflow-runs-05-工作流运行-UAT-RUN-004-节点失败处理-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-05-workflow-runs-05-工作流运行-UAT-RUN-004-节点失败处理-uat/error-context.md
+
+  9) [uat] › specs/05-workflow-runs.spec.ts:154:3 › 05 工作流运行 › UAT-RUN-005 失败自动重试 ──────────────────
+
+    Error: {"error":"未登录"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 401
+
+      27 | async function createWorkflow(page: Page, name: string, nodes: Array<ReturnType<typeof node>>, edges: Array<ReturnType<typeof edge>>): Promise<string> {
+      28 |   const res = await call(page, 'post', '/api/workflows', { name, workflow: workflow(name, nodes, edges), mappings: [] });
+    > 29 |   expect(res.status, JSON.stringify(res.body)).toBe(201);
+         |                                                ^
+      30 |   return res.body.id as string;
+      31 | }
+      32 |
+        at createWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/05-workflow-runs.spec.ts:29:48)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/05-workflow-runs.spec.ts:158:12
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-05-workflow-runs-05-工作流运行-UAT-RUN-005-失败自动重试-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-05-workflow-runs-05-工作流运行-UAT-RUN-005-失败自动重试-uat/error-context.md
+
+  10) [uat] › specs/06-jobs.spec.ts:151:3 › 06 Job 编排 › UAT-JOB-003 添加工作流节点 ────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:63:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:178:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-003-添加工作流节点-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-003-添加工作流节点-uat/error-context.md
+
+  11) [uat] › specs/06-jobs.spec.ts:187:3 › 06 Job 编排 › UAT-JOB-005 添加加载模型节点 ───────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 45000ms exceeded.
+    Call log:
+      - waiting for getByLabel('资源文件', { exact: true })
+
+
+      195 |       await expect(page.getByText('数据来源')).toBeVisible();
+      196 |       await expect(page.getByText('资源文件', { exact: true })).toBeVisible();
+    > 197 |       await page.getByLabel('资源文件', { exact: true }).selectOption({ label: 'sales.csv' });
+          |                                                      ^
+      198 |       await page.getByLabel(/模型名/).fill(modelName);
+      199 |       await expect(page.getByText(/配置未完成/)).toHaveCount(0);
+      200 |       await page.getByRole('button', { name: '保存', exact: true }).click();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:197:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-005-添加加载模型节点-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-005-添加加载模型节点-uat/error-context.md
+
+  12) [uat] › specs/06-jobs.spec.ts:250:3 › 06 Job 编排 › UAT-JOB-007 保存校验 ───────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 45000ms exceeded.
+    Call log:
+      - waiting for getByLabel('资源文件', { exact: true })
+
+
+      260 |
+      261 |     await dragJobNode(page, 'load_model');
+    > 262 |     await page.getByLabel('资源文件', { exact: true }).selectOption({ label: 'sales.csv' });
+          |                                                    ^
+      263 |     await page.getByLabel(/模型名/).fill(modelName);
+      264 |     await openSettings(page);
+      265 |     await page.getByRole('checkbox').check();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:262:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-007-保存校验-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-007-保存校验-uat/error-context.md
+
+  13) [uat] › specs/06-jobs.spec.ts:489:3 › 06 Job 编排 › UAT-JOB-018 跳过与禁用节点 ────────────────────────
+
+    Error: {"error":"没有可执行的节点"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 202
+    Received: 400
+
+      78 | async function startJob(page: Page, id: string): Promise<string> {
+      79 |   const res = await call(page, 'post', `/api/jobs/${id}/runs`);
+    > 80 |   expect(res.status, JSON.stringify(res.body)).toBe(202);
+         |                                                ^
+      81 |   return res.body.jobRunId as string;
+      82 | }
+      83 |
+        at startJob (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:80:48)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:508:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-018-跳过与禁用节点-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-018-跳过与禁用节点-uat/error-context.md
+
+  14) [uat] › specs/06-jobs.spec.ts:540:3 › 06 Job 编排 › UAT-JOB-020 Job 日志 ─────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '关闭', exact: true })
+    Expected: visible
+    Error: strict mode violation: getByRole('button', { name: '关闭', exact: true }) resolved to 2 elements:
+        1) <button type="button" aria-label="关闭" class="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">…</button> aka getByLabel('关闭')
+        2) <button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">关闭</button> aka getByText('关闭')
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '关闭', exact: true }) with timeout 10000ms
+      - waiting for getByRole('button', { name: '关闭', exact: true })
+
+
+      555 |       await page.getByRole('button', { name: '详细', exact: true }).first().click();
+      556 |       await expect(page.getByText('运行详情', { exact: true })).toBeVisible();
+    > 557 |       await expect(page.getByRole('button', { name: '关闭', exact: true })).toBeVisible();
+          |                                                                           ^
+      558 |       await expect(page.getByRole('button', { name: '完整页面', exact: true })).toBeVisible();
+      559 |       await shot(page, info, 'UAT-JOB-020', '日志详情');
+      560 |     } finally {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:557:75
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-020-Job-日志-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-020-Job-日志-uat/error-context.md
+
+  15) [uat] › specs/06-jobs.spec.ts:639:3 › 06 Job 编排 › UAT-JOB-024 Job 串行执行 ───────────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    3
+
+      657 |         await page.waitForTimeout(400);
+      658 |       }
+    > 659 |       expect(maxActive).toBeLessThanOrEqual(1);
+          |                         ^
+      660 |       for (const rid of runIds) {
+      661 |         const detail = await waitJobRun(page, rid);
+      662 |         expect(detail.jobRun.status).toBe('success');
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:659:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-024-Job-串行执行-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-024-Job-串行执行-uat/error-context.md
+
+  16) [uat] › specs/06-jobs.spec.ts:679:3 › 06 Job 编排 › UAT-JOB-013 时区配置 ───────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 400
+    Received: 500
+
+      692 |         schedule: { enabled: true, freqType: 'daily', time: '08:00', timezone: 'Bad/Zone' },
+      693 |       });
+    > 694 |       expect(invalid.status).toBe(400);
+          |                              ^
+      695 |       expect(invalid.body.error).toBe('cron 表达式或时区无效');
+      696 |     } finally {
+      697 |       await removeJob(page, id);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/06-jobs.spec.ts:694:30
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-013-时区配置-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-06-jobs-06-Job-编排-UAT-JOB-013-时区配置-uat/error-context.md
+
+  17) [uat] › specs/07-models.spec.ts:178:3 › 07 数据模型 › UAT-MODEL-005 同名模型覆盖确认 ─────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at dropModel (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/07-models.spec.ts:46:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/07-models.spec.ts:211:13
+
+    Error Context: artifacts/test-output/specs-07-models-07-数据模型-UAT-MODEL-005-同名模型覆盖确认-uat/error-context.md
+
+  18) [uat] › specs/07-models.spec.ts:407:3 › 07 数据模型 › UAT-MODEL-010 统计信息 ─────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 40
+    Received: 39
+
+      421 |     expect(region).toBeTruthy();
+      422 |     expect(region!.numeric).toBe(false);
+    > 423 |     // 夹具中有一条 Region 为空，按预览数据反推非空/空值计数
+          |                             ^
+      424 |     const regionEmpty = regionValues.filter((v) => v === null || v === undefined || String(v) === '').length;
+      425 |     expect(region!.nonNull).toBe(regionValues.length - regionEmpty);
+      426 |     expect(region!.nulls).toBe(regionEmpty);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/07-models.spec.ts:423:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-07-models-07-数据模型-UAT-MODEL-010-统计信息-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-07-models-07-数据模型-UAT-MODEL-010-统计信息-uat/error-context.md
+
+  19) [uat] › specs/07-models.spec.ts:626:3 › 07 数据模型 › UAT-MODEL-016 刷新模型 ─────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('tbody tr').filter({ hasText: 'uat_m_reload_mvw9kj9h_2zrz' }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('tbody tr').filter({ hasText: 'uat_m_reload_mvw9kj9h_2zrz' }).first() with timeout 10000ms
+      - waiting for locator('tbody tr').filter({ hasText: 'uat_m_reload_mvw9kj9h_2zrz' }).first()
+
+
+      650 |         route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: '刷新失败' }) }),
+      651 |       );
+    > 652 |       await page.getByRole('button', { name: '刷新', exact: true }).click();
+          |                                                                                ^
+      653 |       await expect(page.getByText(/刷新失败/)).toBeVisible();
+      654 |       await expect(page.locator('tbody tr').filter({ hasText: name }).first()).toBeVisible();
+      655 |       await page.unroute('**/api/models');
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/07-models.spec.ts:652:80
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-07-models-07-数据模型-UAT-MODEL-016-刷新模型-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-07-models-07-数据模型-UAT-MODEL-016-刷新模型-uat/error-context.md
+
+  20) [uat] › specs/08-resources.spec.ts:242:3 › 08 资源库 › UAT-RES-008 拖拽移动 ─────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeFolder (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/08-resources.spec.ts:44:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/08-resources.spec.ts:274:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-08-resources-08-资源库-UAT-RES-008-拖拽移动-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-08-resources-08-资源库-UAT-RES-008-拖拽移动-uat/error-context.md
+
+  21) [uat] › specs/09-dashboard-basics.spec.ts:523:3 › 09 仪表板基础与页面 › UAT-DASH-012 添加资源 CSV 数据集 ────
+
+    Test timeout of 90000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 90000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeScratch (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/09-dashboard-basics.spec.ts:102:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/09-dashboard-basics.spec.ts:552:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-09-dashboard-basics--c165c-面-UAT-DASH-012-添加资源-CSV-数据集-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-09-dashboard-basics--c165c-面-UAT-DASH-012-添加资源-CSV-数据集-uat/error-context.md
+
+  22) [uat] › specs/09-dashboard-basics.spec.ts:578:3 › 09 仪表板基础与页面 › UAT-DASH-015 字段格式设置 ──────────
+
+    Test timeout of 90000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 90000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeScratch (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/09-dashboard-basics.spec.ts:102:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/09-dashboard-basics.spec.ts:627:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-09-dashboard-basics-09-仪表板基础与页面-UAT-DASH-015-字段格式设置-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-09-dashboard-basics-09-仪表板基础与页面-UAT-DASH-015-字段格式设置-uat/error-context.md
+
+  23) [uat] › specs/10-visualizations.spec.ts:196:3 › 10 视觉对象与交互 › UAT-VIS-004 字段井命名 ───────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('图例', { exact: true }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('图例', { exact: true }).first() with timeout 10000ms
+      - waiting for getByText('图例', { exact: true }).first()
+
+
+      233 |
+      234 |     await selectWidget(page, '饼图对象');
+    > 235 |     await expect(page.getByText('图例', { exact: true }).first()).toBeVisible();
+          |                                                                 ^
+      236 |     await expect(page.getByText('详细级别（可选）', { exact: true }).first()).toBeVisible();
+      237 |     await expect(page.getByText('值', { exact: true }).first()).toBeVisible();
+      238 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/10-visualizations.spec.ts:235:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-004-字段井命名-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-004-字段井命名-uat/error-context.md
+
+  24) [uat] › specs/10-visualizations.spec.ts:415:3 › 10 视觉对象与交互 › UAT-VIS-010 条形图族 ────────────────
+
+    Error: 横向图表的类别轴标签
+
+    横向图表的类别轴标签
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      440 |         message: '横向图表的类别轴标签',
+      441 |       })
+    > 442 |       .toBe(true);
+          |        ^
+      443 |
+      444 |     const widgets = (await getPayload(page, id)).dashboards[0].widgets;
+      445 |     expect(widgets.map((w: Json) => w.type)).toEqual(['horizontalBar', 'horizontalStackedBar']);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/10-visualizations.spec.ts:442:8
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-010-条形图族-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-010-条形图族-uat/error-context.md
+
+  25) [uat] › specs/10-visualizations.spec.ts:1043:3 › 10 视觉对象与交互 › UAT-VIS-028 目标带 ────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('rect[fill="#22c55e"]').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('rect[fill="#22c55e"]').first() with timeout 10000ms
+      - waiting for locator('rect[fill="#22c55e"]').first()
+
+
+      1058 |
+      1059 |     await expect(page.getByText('目标带图表', { exact: true })).toBeVisible();
+    > 1060 |     await expect(page.locator('rect[fill="#22c55e"]').first()).toBeVisible();
+           |                                                                ^
+      1061 |     await expect(page.locator('rect[fill="#22c55e"]').first()).toHaveCSS('fill-opacity', '0.3');
+      1062 |
+      1063 |     // 删除目标带
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/10-visualizations.spec.ts:1060:64
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-028-目标带-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-028-目标带-uat/error-context.md
+
+  26) [uat] › specs/10-visualizations.spec.ts:1094:3 › 10 视觉对象与交互 › UAT-VIS-030 格式面板 ───────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "#ff0000"
+    Received: "#4b5563"
+
+      1117 |     expect(widget.showLegend).toBe(false);
+      1118 |     expect(widget.style.titleFontSize).toBe(18);
+    > 1119 |     expect(widget.style.titleColor).toBe('#ff0000');
+           |                                     ^
+      1120 |     await expect(page.getByText('sum(Amount)', { exact: true })).toHaveCount(0);
+      1121 |   });
+      1122 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/10-visualizations.spec.ts:1119:37
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-030-格式面板-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-030-格式面板-uat/error-context.md
+
+  27) [uat] › specs/10-visualizations.spec.ts:1123:3 › 10 视觉对象与交互 › UAT-VIS-031 交叉筛选 ───────────────
+
+    Test timeout of 90000ms exceeded.
+
+    attachment #1: UAT-VIS-031｜交叉筛选生效 (image/png) ──────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-031-交叉筛选-uat/attachments/UAT-VIS-031｜交叉筛选生效-daaab090eb756365d25c28e545a676e801cc76c2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-031-交叉筛选-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-031-交叉筛选-uat/error-context.md
+
+  28) [uat] › specs/10-visualizations.spec.ts:1161:3 › 10 视觉对象与交互 › UAT-VIS-032 钻取 ─────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '上钻', exact: true })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '上钻', exact: true }) with timeout 10000ms
+      - waiting for getByRole('button', { name: '上钻', exact: true })
+
+
+      1179 |     // 点击第一根柱（华东）下钻到 Category 层
+      1180 |     await page.locator('path.recharts-rectangle').first().click();
+    > 1181 |     await expect(page.getByRole('button', { name: '上钻', exact: true })).toBeVisible();
+           |                                                                         ^
+      1182 |     await expect
+      1183 |       .poll(async () => (await axisTicks(page)).some((t) => t.includes('办公')), {
+      1184 |         message: '下钻后展示 Category 层',
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/10-visualizations.spec.ts:1181:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-032-钻取-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-10-visualizations-10-视觉对象与交互-UAT-VIS-032-钻取-uat/error-context.md
+
+  29) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:333:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-004 介于切片器 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('行数', { exact: true }).first().locator('..').getByText('9', { exact: true })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('行数', { exact: true }).first().locator('..').getByText('9', { exact: true }) with timeout 10000ms
+      - waiting for getByText('行数', { exact: true }).first().locator('..').getByText('9', { exact: true })
+
+
+      343 |     await page.getByLabel('起始日期', { exact: true }).fill('2024-01-01');
+      344 |     await page.getByLabel('结束日期', { exact: true }).fill('2024-03-31');
+    > 345 |     await expect(widgetCard(page, '行数').getByText('9', { exact: true })).toBeVisible();
+          |                                                                          ^
+      346 |     await expect(page.getByRole('button', { name: '清除筛选', exact: true })).toBeVisible();
+      347 |
+      348 |     await saveViaUi(page, id);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:345:74
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-01d86--书签-选择窗格-UAT-FILT-004-介于切片器-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-01d86--书签-选择窗格-UAT-FILT-004-介于切片器-uat/error-context.md
+
+  30) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:453:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-008 层次结构切片器 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByText('筛选字段', { exact: true }).locator('..').locator('div.border-dashed').first().locator('div.bg-secondary').filter({ hasText: 'Product' }).getByRole('button', { name: '移除筛选字段', exact: true })
+
+
+      477 |     // 移除到只剩一个字段 → 回落为列表
+      478 |     const chip = filterWell(page).locator('div.bg-secondary').filter({ hasText: 'Product' });
+    > 479 |     await chip.getByRole('button', { name: '移除筛选字段', exact: true }).click();
+          |                                                                     ^
+      480 |     await expect(page.getByTitle('Region', { exact: true }).first()).toBeVisible();
+      481 |     await expect(page.locator('#slicer-type')).toContainText('列表');
+      482 |     await expect(page.getByLabel('搜索切片器值', { exact: true })).toBeVisible();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:479:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-c9ecb-签-选择窗格-UAT-FILT-008-层次结构切片器-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-c9ecb-签-选择窗格-UAT-FILT-008-层次结构切片器-uat/error-context.md
+
+  31) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:490:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-009 单/多选与全选 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('行数', { exact: true }).first().locator('..').getByText('20', { exact: true })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('行数', { exact: true }).first().locator('..').getByText('20', { exact: true }) with timeout 10000ms
+      - waiting for getByText('行数', { exact: true }).first().locator('..').getByText('20', { exact: true })
+
+
+      503 |     await expect(widgetCard(page, '行数').getByText('10', { exact: true })).toBeVisible();
+      504 |     await page.getByRole('button', { name: '华北', exact: true }).click({ modifiers: ['Control'] });
+    > 505 |     await expect(widgetCard(page, '行数').getByText('20', { exact: true })).toBeVisible();
+          |                                                                           ^
+      506 |     const table = widgetCard(page, '区域表');
+      507 |     await expect(table.getByText('华东', { exact: true })).toBeVisible();
+      508 |     await expect(table.getByText('华北', { exact: true })).toBeVisible();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:505:75
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-68bdf-签-选择窗格-UAT-FILT-009-单-多选与全选-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-68bdf-签-选择窗格-UAT-FILT-009-单-多选与全选-uat/error-context.md
+
+  32) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:559:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-011 清除选择 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: '清除筛选', exact: true })
+        - locator resolved to <button title="清除筛选" type="button" aria-label="清除筛选" data-no-drag="true" class="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-black/10 hover:text-foreground">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <path d="M3 6h18"></path> from <div data-export-hide="" class="absolute right-1 top-1 z-20 flex items-center gap-0.5 rounded-md border bg-background/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity opacity-100">…</div> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <path d="M3 6h18"></path> from <div data-export-hide="" class="absolute right-1 top-1 z-20 flex items-center gap-0.5 rounded-md border bg-background/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity opacity-100">…</div> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        171 × waiting for element to be visible, enabled and stable
+            - element is visible, enabled and stable
+            - scrolling into view if needed
+            - done scrolling
+            - <path d="M3 6h18"></path> from <div data-export-hide="" class="absolute right-1 top-1 z-20 flex items-center gap-0.5 rounded-md border bg-background/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity opacity-100">…</div> subtree intercepts pointer events
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      570 |     await page.getByRole('button', { name: '华东', exact: true }).click();
+      571 |     await expect(widgetCard(page, '行数').getByText('10', { exact: true })).toBeVisible();
+    > 572 |     await page.getByRole('button', { name: '清除筛选', exact: true }).click();
+          |                                                                   ^
+      573 |     await expect(widgetCard(page, '行数').getByText('40', { exact: true })).toBeVisible();
+      574 |     await expect(widgetCard(page, '区域表').getByText('华北', { exact: true })).toBeVisible();
+      575 |     await expect(page.getByRole('button', { name: '清除筛选', exact: true })).toHaveCount(0);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:572:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-a1782-器-书签-选择窗格-UAT-FILT-011-清除选择-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-a1782-器-书签-选择窗格-UAT-FILT-011-清除选择-uat/error-context.md
+
+  33) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:582:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-012 外观配置 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  getByRole('button', { name: '华东', exact: true }).locator('span').first()
+    Expected: "rgb(22, 163, 74)"
+    Received: "rgb(161, 159, 157)"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCSS" getByRole('button', { name: '华东', exact: true }).locator('span').first() with timeout 10000ms
+      - waiting for getByRole('button', { name: '华东', exact: true }).locator('span').first()
+        24 × locator resolved to <span class="flex h-3 w-3 shrink-0 items-center justify-center rounded-[2px] border"></span>
+           - unexpected value "rgb(161, 159, 157)"
+
+
+      603 |     await expect(
+      604 |       page.getByRole('button', { name: '华东', exact: true }).locator('span').first(),
+    > 605 |     ).toHaveCSS('border-color', 'rgb(22, 163, 74)');
+          |       ^
+      606 |
+      607 |     await saveViaUi(page, id);
+      608 |     const slicer = (await getPayload(page, id)).dashboards[0].widgets[0].slicer;
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:605:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-381b1-器-书签-选择窗格-UAT-FILT-012-外观配置-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-381b1-器-书签-选择窗格-UAT-FILT-012-外观配置-uat/error-context.md
+
+  34) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:783:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-017 锁定与隐藏 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('aside').filter({ hasText: '所有页面上的筛选器' }).first().locator('span[title="Region"]').first().locator('../..').getByRole('button', { name: '锁定筛选器', exact: true })
+    Expected: "true"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" locator('aside').filter({ hasText: '所有页面上的筛选器' }).first().locator('span[title="Region"]').first().locator('../..').getByRole('button', { name: '锁定筛选器', exact: true }) with timeout 10000ms
+      - waiting for locator('aside').filter({ hasText: '所有页面上的筛选器' }).first().locator('span[title="Region"]').first().locator('../..').getByRole('button', { name: '锁定筛选器', exact: true })
+
+
+      803 |     await expect(card).toBeVisible();
+      804 |     await expect(card.getByLabel('筛选方式')).toBeDisabled();
+    > 805 |     await expect(card.getByRole('button', { name: '锁定筛选器', exact: true })).toHaveAttribute(
+          |                                                                            ^
+      806 |       'aria-pressed',
+      807 |       'true',
+      808 |     );
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:805:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-2c766--书签-选择窗格-UAT-FILT-017-锁定与隐藏-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-2c766--书签-选择窗格-UAT-FILT-017-锁定与隐藏-uat/error-context.md
+
+  35) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:920:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-021 应用书签 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    Expected: ["华南"]
+    Received: undefined
+
+      961 |     const dashboard = (await getPayload(page, id)).dashboards[0];
+      962 |     expect(dashboard.filters[0].values).toEqual(['华南']);
+    > 963 |     expect(dashboard.widgets[0].slicer.state.selections.Region).toEqual(['华南']);
+          |                                                                 ^
+      964 |   });
+      965 |
+      966 |   test('UAT-FILT-022 更新/重命名/删除书签', async ({ page }) => {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:963:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-6e703-器-书签-选择窗格-UAT-FILT-021-应用书签-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-6e703-器-书签-选择窗格-UAT-FILT-021-应用书签-uat/error-context.md
+
+  36) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:966:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-022 更新/重命名/删除书签 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('aside').filter({ has: locator('button[title="添加书签（捕获当前页面状态）"]') }).first().getByText('更新后的书签', { exact: true })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('aside').filter({ has: locator('button[title="添加书签（捕获当前页面状态）"]') }).first().getByText('更新后的书签', { exact: true }) with timeout 10000ms
+      - waiting for locator('aside').filter({ has: locator('button[title="添加书签（捕获当前页面状态）"]') }).first().getByText('更新后的书签', { exact: true })
+
+
+       999 |     await input.fill('更新后的书签');
+      1000 |     await input.press('Enter');
+    > 1001 |     await expect(bookmarksPane(page).getByText('更新后的书签', { exact: true })).toBeVisible();
+           |                                                                            ^
+      1002 |     await saveViaUi(page, id);
+      1003 |     expect((await getPayload(page, id)).dashboards[0].bookmarks[0].name).toBe('更新后的书签');
+      1004 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:1001:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-19714-窗格-UAT-FILT-022-更新-重命名-删除书签-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-19714-窗格-UAT-FILT-022-更新-重命名-删除书签-uat/error-context.md
+
+  37) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1013:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-023 书签窗格折叠 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '折叠', exact: true }) resolved to 3 elements:
+        1) <button title="折叠" type="button" aria-label="折叠" class="rounded p-1 text-muted-foreground hover:bg-accent">…</button> aka getByRole('button', { name: '折叠' }).first()
+        2) <button title="折叠" type="button" aria-label="折叠" class="rounded p-1 text-muted-foreground hover:bg-accent">…</button> aka getByRole('button', { name: '折叠' }).nth(1)
+        3) <button type="button" aria-label="折叠" aria-expanded="true" class="rounded p-1 text-muted-foreground hover:bg-accent">…</button> aka getByRole('button', { name: '折叠' }).nth(2)
+
+    Call log:
+      - waiting for getByRole('button', { name: '折叠', exact: true })
+
+
+      1020 |
+      1021 |     await expect(page.getByTitle('添加书签（捕获当前页面状态）', { exact: true })).toBeVisible();
+    > 1022 |     await page.getByRole('button', { name: '折叠', exact: true }).click();
+           |                                                                 ^
+      1023 |     await expect(page.getByRole('button', { name: '展开书签窗格', exact: true })).toBeVisible();
+      1024 |     await expect(page.getByTitle('添加书签（捕获当前页面状态）', { exact: true })).toHaveCount(0);
+      1025 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:1022:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-59e40-书签-选择窗格-UAT-FILT-023-书签窗格折叠-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-59e40-书签-选择窗格-UAT-FILT-023-书签窗格折叠-uat/error-context.md
+
+  38) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1076:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-025 选择窗格图层顺序 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 9
+
+      Array [
+    +   "OrderID",
+    +   "OrderDate",
+    +   "Region",
+    +   "Category",
+    +   "Product",
+    +   "CustomerID",
+    +   "Quantity",
+    +   "UnitPrice",
+    +   "Amount",
+        "图层三",
+        "图层二",
+        "图层一",
+      ]
+
+      1087 |
+      1088 |     // 显示顺序 = 存储顺序反向：三 / 二 / 一
+    > 1089 |     expect(await layerOrder(page)).toEqual(['图层三', '图层二', '图层一']);
+           |                                    ^
+      1090 |
+      1091 |     await selectLayerRow(page, '图层二');
+      1092 |     await page.getByRole('button', { name: '置于顶层', exact: true }).click();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:1089:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-117d6--选择窗格-UAT-FILT-025-选择窗格图层顺序-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-117d6--选择窗格-UAT-FILT-025-选择窗格图层顺序-uat/error-context.md
+
+  39) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1112:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-026 隐藏视觉对象 
+
+    Error: dialog.accept: Cannot accept dialog which is already handled!
+
+      139 | /** 点击「保存」并等待 PUT 完成（接受原生弹窗）。 */
+      140 | async function saveViaUi(page: Page, id: string): Promise<void> {
+    > 141 |   page.on('dialog', (dialog) => void dialog.accept());
+          |                                             ^
+      142 |   const put = page.waitForResponse(
+      143 |     (res) => res.url().includes(`/api/dashboards/${id}`) && res.request().method() === 'PUT',
+      144 |   );
+        at _Page.<anonymous> (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:141:45)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-3cedc-书签-选择窗格-UAT-FILT-026-隐藏视觉对象-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-3cedc-书签-选择窗格-UAT-FILT-026-隐藏视觉对象-uat/error-context.md
+
+  40) [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1141:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-027 Tab 顺序 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 9
+
+      Array [
+    +   "OrderID",
+    +   "OrderDate",
+    +   "Region",
+    +   "Category",
+    +   "Product",
+    +   "CustomerID",
+    +   "Quantity",
+    +   "UnitPrice",
+    +   "Amount",
+        "图层一",
+        "图层二",
+      ]
+
+      1151 |
+      1152 |     await page.getByRole('button', { name: 'Tab 顺序', exact: true }).click();
+    > 1153 |     expect(await layerOrder(page)).toEqual(['图层一', '图层二']);
+           |                                    ^
+      1154 |
+      1155 |     await selectLayerRow(page, '图层二');
+      1156 |     await page.getByRole('button', { name: '上移 Tab 顺序', exact: true }).click();
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/11-filters-slicers-bookmarks.spec.ts:1153:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-11-filters-slicers-b-b00fe-书签-选择窗格-UAT-FILT-027-Tab-顺序-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-11-filters-slicers-b-b00fe-书签-选择窗格-UAT-FILT-027-Tab-顺序-uat/error-context.md
+
+  41) [uat] › specs/14-dashboard-agent.spec.ts:150:3 › 14 仪表板 AI 智能体 › UAT-AGT-003 需求为空/超长 ─────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/需求描述过长（最多 4000 字）/)
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/需求描述过长（最多 4000 字）/) with timeout 10000ms
+      - waiting for getByText(/需求描述过长（最多 4000 字）/)
+
+
+      158 |     await expect(start).toBeEnabled();
+      159 |     await start.click();
+    > 160 |     await expect(page.getByText(/需求描述过长（最多 4000 字）/)).toBeVisible();
+          |                                                       ^
+      161 |     await expect(page.getByRole('button', { name: '应用到画布', exact: true })).toHaveCount(0);
+      162 |
+      163 |     const tooLong = await call(page, 'post', '/api/dashboard-agent/plan', {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:160:55
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-003-需求为空-超长-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-003-需求为空-超长-uat/error-context.md
+
+  42) [uat] › specs/14-dashboard-agent.spec.ts:170:3 › 14 仪表板 AI 智能体 › UAT-AGT-004 生成方案与槽位 ─────────
+
+    Error: 解析需求
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      174 |       slots: { model: null, slicers: null, kpis: null, charts: null },
+      175 |     });
+    > 176 |     expect(plan.status, '解析需求').toBe(200);
+          |                                 ^
+      177 |     expect(plan.body.slots.model, '自动识别数据模型').toBe('uat_sales');
+      178 |     if (!plan.body.ready) {
+      179 |       // 未配置大模型时逐项提问，模型之后首先确认切片器
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:176:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-004-生成方案与槽位-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-004-生成方案与槽位-uat/error-context.md
+
+  43) [uat] › specs/14-dashboard-agent.spec.ts:204:3 › 14 仪表板 AI 智能体 › UAT-AGT-005 槽位确认流程 ──────────
+
+    Error: 解析需求
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      92 |   let slots: any = { model: null, slicers: null, kpis: null, charts: null };
+      93 |   let plan = await call(page, 'post', '/api/dashboard-agent/plan', { prompt, slots });
+    > 94 |   expect(plan.status, '解析需求').toBe(200);
+         |                               ^
+      95 |   let rounds = 0;
+      96 |   while (!plan.body.ready && rounds < 4) {
+      97 |     const question = plan.body.questions[0];
+        at confirmSlotsByApi (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:94:31)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:206:31
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-005-槽位确认流程-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-005-槽位确认流程-uat/error-context.md
+
+  44) [uat] › specs/14-dashboard-agent.spec.ts:219:3 › 14 仪表板 AI 智能体 › UAT-AGT-006 生成预览限制 ──────────
+
+    Error: 解析需求
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      92 |   let slots: any = { model: null, slicers: null, kpis: null, charts: null };
+      93 |   let plan = await call(page, 'post', '/api/dashboard-agent/plan', { prompt, slots });
+    > 94 |   expect(plan.status, '解析需求').toBe(200);
+         |                               ^
+      95 |   let rounds = 0;
+      96 |   while (!plan.body.ready && rounds < 4) {
+      97 |     const question = plan.body.questions[0];
+        at confirmSlotsByApi (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:94:31)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:221:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-006-生成预览限制-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-006-生成预览限制-uat/error-context.md
+
+  45) [uat] › specs/14-dashboard-agent.spec.ts:253:3 › 14 仪表板 AI 智能体 › UAT-AGT-007 应用到画布 ───────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true })) with timeout 30000ms
+      - waiting for getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+
+
+      71 |     const preview = page.getByRole('button', { name: '应用到画布', exact: true });
+      72 |     const recommended = page.getByRole('button', { name: '你来定（使用推荐值）', exact: true });
+    > 73 |     await expect(recommended.or(preview)).toBeVisible({ timeout: 30_000 });
+         |                                           ^
+      74 |     if (await preview.isVisible()) return;
+      75 |     const before = await agentDrawer(page).innerText();
+      76 |     await recommended.click();
+        at driveToPreview (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:73:43)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:256:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-007-应用到画布-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-007-应用到画布-uat/error-context.md
+
+  46) [uat] › specs/14-dashboard-agent.spec.ts:267:3 › 14 仪表板 AI 智能体 › UAT-AGT-008 应用后撤销 ───────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true })) with timeout 30000ms
+      - waiting for getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+
+
+      71 |     const preview = page.getByRole('button', { name: '应用到画布', exact: true });
+      72 |     const recommended = page.getByRole('button', { name: '你来定（使用推荐值）', exact: true });
+    > 73 |     await expect(recommended.or(preview)).toBeVisible({ timeout: 30_000 });
+         |                                           ^
+      74 |     if (await preview.isVisible()) return;
+      75 |     const before = await agentDrawer(page).innerText();
+      76 |     await recommended.click();
+        at driveToPreview (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:73:43)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:270:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-008-应用后撤销-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-008-应用后撤销-uat/error-context.md
+
+  47) [uat] › specs/14-dashboard-agent.spec.ts:278:3 › 14 仪表板 AI 智能体 › UAT-AGT-009 重新生成 ────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true })) with timeout 30000ms
+      - waiting for getByRole('button', { name: '你来定（使用推荐值）', exact: true }).or(getByRole('button', { name: '应用到画布', exact: true }))
+
+
+      71 |     const preview = page.getByRole('button', { name: '应用到画布', exact: true });
+      72 |     const recommended = page.getByRole('button', { name: '你来定（使用推荐值）', exact: true });
+    > 73 |     await expect(recommended.or(preview)).toBeVisible({ timeout: 30_000 });
+         |                                           ^
+      74 |     if (await preview.isVisible()) return;
+      75 |     const before = await agentDrawer(page).innerText();
+      76 |     await recommended.click();
+        at driveToPreview (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:73:43)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:281:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-009-重新生成-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-009-重新生成-uat/error-context.md
+
+  48) [uat] › specs/14-dashboard-agent.spec.ts:312:3 › 14 仪表板 AI 智能体 › UAT-AGT-011 无 API Key 降级 ────
+
+    Error: 解析需求
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      92 |   let slots: any = { model: null, slicers: null, kpis: null, charts: null };
+      93 |   let plan = await call(page, 'post', '/api/dashboard-agent/plan', { prompt, slots });
+    > 94 |   expect(plan.status, '解析需求').toBe(200);
+         |                               ^
+      95 |   let rounds = 0;
+      96 |   while (!plan.body.ready && rounds < 4) {
+      97 |     const question = plan.body.questions[0];
+        at confirmSlotsByApi (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:94:31)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:316:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-1-4b350-能体-UAT-AGT-011-无-API-Key-降级-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-1-4b350-能体-UAT-AGT-011-无-API-Key-降级-uat/error-context.md
+
+  49) [uat] › specs/14-dashboard-agent.spec.ts:327:3 › 14 仪表板 AI 智能体 › UAT-AGT-012 字段容错与警告 ─────────
+
+    TypeError: Cannot read properties of undefined (reading 'find')
+
+      328 |     await login(page, 'admin', '/dashboards');
+      329 |     const models = await call(page, 'get', '/api/dashboard-agent/models');
+    > 330 |     const model = (models.body.items as any[]).find((m) => m.name === 'uat_sales');
+          |                                                ^
+      331 |     expect(model, '存在 uat_sales 模型').toBeTruthy();
+      332 |
+      333 |     const slots = {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:330:48
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-012-字段容错与警告-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-012-字段容错与警告-uat/error-context.md
+
+  50) [uat] › specs/14-dashboard-agent.spec.ts:372:3 › 14 仪表板 AI 智能体 › UAT-AGT-014 权限限制 ────────────
+
+    Error: 生成方案需要 dashboard.edit
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 404
+
+      378 |
+      379 |     const plan = await call(page, 'post', '/api/dashboard-agent/plan', { prompt: PROMPT });
+    > 380 |     expect(plan.status, '生成方案需要 dashboard.edit').toBe(403);
+          |                                                  ^
+      381 |     const generate = await call(page, 'post', '/api/dashboard-agent/generate', {
+      382 |       prompt: PROMPT,
+      383 |       slots: { model: 'uat_sales' },
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/14-dashboard-agent.spec.ts:380:50
+
+    attachment #1: UAT-AGT-014｜只读用户无 AI 生成入口 (image/png) ───────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-014-权限限制-uat/attachments/UAT-AGT-014｜只读用户无-AI-生成入口-e7d8ac4fd0538411e94d455ebbfc0f8b8ce0623a.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-014-权限限制-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-14-dashboard-agent-14-仪表板-AI-智能体-UAT-AGT-014-权限限制-uat/error-context.md
+
+  51) [uat] › specs/15-system.spec.ts:88:3 › 15 系统管理 › UAT-SYS-001 管理员首页 ───────────────────────────
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('a[href="/workflows"]')
+    Expected: 1
+    Received: 2
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('a[href="/workflows"]') with timeout 10000ms
+      - waiting for locator('a[href="/workflows"]')
+        24 × locator resolved to 2 elements
+           - unexpected value "2"
+
+
+      109 |     ]) {
+      110 |       const link = page.locator(`a[href="${card.to}"]`);
+    > 111 |       await expect(link).toHaveCount(1);
+          |                          ^
+      112 |       await expect(link).toContainText(card.title);
+      113 |       await expect(link).toContainText(card.value.toLocaleString('en-US'));
+      114 |     }
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:111:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-001-管理员首页-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-001-管理员首页-uat/error-context.md
+
+  52) [uat] › specs/15-system.spec.ts:126:3 › 15 系统管理 › UAT-SYS-002 首页卡片跳转 ─────────────────────────
+
+    Error: 首页存在「工作流」统计卡
+
+    expect(locator).toContainText(expected) failed
+
+    Locator: locator('a[href="/workflows"]')
+    Expected substring: "工作流"
+    Error: strict mode violation: locator('a[href="/workflows"]') resolved to 2 elements:
+        1) <a href="/workflows" data-discover="true" class="flex items-center gap-2.5 rounded-lg py-2 text-sm transition-colors px-3 text-muted-foreground hover:bg-accent hover:text-foreground">…</a> aka getByRole('link', { name: '工作流', exact: true })
+        2) <a href="/workflows" data-discover="true" class="flex items-start gap-3 p-4">…</a> aka getByRole('link', { name: '工作流 4' })
+
+    Call log:
+      - 首页存在「工作流」统计卡 locator('a[href="/workflows"]') with timeout 10000ms
+      - waiting for locator('a[href="/workflows"]')
+
+
+      140 |       }
+      141 |       const link = page.locator(`a[href="${card.to}"]`);
+    > 142 |       await expect(link, `首页存在「${card.title}」统计卡`).toContainText(card.title);
+          |                                                    ^
+      143 |       await link.click();
+      144 |       await expect(page).toHaveURL(new RegExp(`${card.to}$`));
+      145 |       await page.waitForLoadState('networkidle');
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:142:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-002-首页卡片跳转-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-002-首页卡片跳转-uat/error-context.md
+
+  53) [uat] › specs/15-system.spec.ts:232:3 › 15 系统管理 › UAT-SYS-006 新建用户 ───────────────────────────
+
+    Error: locator.check: Error: strict mode violation: getByLabel('仪表板用户') resolved to 2 elements:
+        1) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '角色 管理员 工作流作者 仪表板作者 仪表板用户' })
+        2) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '仪表板用户', exact: true })
+
+    Call log:
+      - waiting for getByLabel('仪表板用户')
+
+
+      240 |       await page.getByLabel('初始密码').fill(PASSWORD);
+      241 |       await page.getByLabel('确认密码').fill(PASSWORD);
+    > 242 |       await page.getByLabel('仪表板用户').check();
+          |                                      ^
+      243 |       await page.getByRole('button', { name: '创建用户', exact: true }).click();
+      244 |       await expect(page.getByRole('heading', { name: '创建用户', exact: true })).toHaveCount(0);
+      245 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:242:38
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-006-新建用户-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-006-新建用户-uat/error-context.md
+
+  54) [uat] › specs/15-system.spec.ts:270:3 › 15 系统管理 › UAT-SYS-007 用户名规则 ──────────────────────────
+
+    Error: locator.check: Error: strict mode violation: getByLabel('仪表板用户') resolved to 2 elements:
+        1) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '角色 管理员 工作流作者 仪表板作者 仪表板用户' })
+        2) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '仪表板用户', exact: true })
+
+    Call log:
+      - waiting for getByLabel('仪表板用户')
+
+
+      274 |     await page.getByLabel('初始密码').fill(PASSWORD);
+      275 |     await page.getByLabel('确认密码').fill(PASSWORD);
+    > 276 |     await page.getByLabel('仪表板用户').check();
+          |                                    ^
+      277 |
+      278 |     const invalid = ['ab', 'a'.repeat(33), 'bad name', '中文名'];
+      279 |     for (const username of invalid) {
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:276:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-007-用户名规则-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-007-用户名规则-uat/error-context.md
+
+  55) [uat] › specs/15-system.spec.ts:294:3 › 15 系统管理 › UAT-SYS-008 密码校验 ───────────────────────────
+
+    Error: locator.check: Error: strict mode violation: getByLabel('仪表板用户') resolved to 2 elements:
+        1) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '角色 管理员 工作流作者 仪表板作者 仪表板用户' })
+        2) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '仪表板用户', exact: true })
+
+    Call log:
+      - waiting for getByLabel('仪表板用户')
+
+
+      299 |     await page.getByLabel('初始密码').fill(PASSWORD);
+      300 |     await page.getByLabel('确认密码').fill(`${PASSWORD}x`);
+    > 301 |     await page.getByLabel('仪表板用户').check();
+          |                                    ^
+      302 |     await page.getByRole('button', { name: '创建用户', exact: true }).click();
+      303 |     await expect(page.getByText('两次输入的密码不一致', { exact: true })).toBeVisible();
+      304 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:301:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-008-密码校验-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-008-密码校验-uat/error-context.md
+
+  56) [uat] › specs/15-system.spec.ts:327:3 › 15 系统管理 › UAT-SYS-010 重复用户名 ──────────────────────────
+
+    Error: locator.check: Error: strict mode violation: getByLabel('仪表板用户') resolved to 2 elements:
+        1) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '角色 管理员 工作流作者 仪表板作者 仪表板用户' })
+        2) <input type="checkbox" class="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"/> aka getByRole('checkbox', { name: '仪表板用户', exact: true })
+
+    Call log:
+      - waiting for getByLabel('仪表板用户')
+
+
+      334 |     await page.getByLabel('初始密码').fill(PASSWORD);
+      335 |     await page.getByLabel('确认密码').fill(PASSWORD);
+    > 336 |     await page.getByLabel('仪表板用户').check();
+          |                                    ^
+      337 |     await page.getByRole('button', { name: '创建用户', exact: true }).click();
+      338 |     await expect(page.getByText('400 用户名已存在', { exact: true })).toBeVisible();
+      339 |
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:336:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-010-重复用户名-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-010-重复用户名-uat/error-context.md
+
+  57) [uat] › specs/15-system.spec.ts:349:3 › 15 系统管理 › UAT-SYS-011 禁用/启用用户 ────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeUser (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:63:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:374:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-011-禁用-启用用户-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-011-禁用-启用用户-uat/error-context.md
+
+  58) [uat] › specs/15-system.spec.ts:392:3 › 15 系统管理 › UAT-SYS-013 重置密码 ───────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeUser (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:63:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:423:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-013-重置密码-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-013-重置密码-uat/error-context.md
+
+  59) [uat] › specs/15-system.spec.ts:466:3 › 15 系统管理 › UAT-SYS-015 登录日志 ───────────────────────────
+
+    Test timeout of 45000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 45000ms exceeded.
+
+       at support/ui.ts:69
+
+      67 |   data?: unknown,
+      68 | ): Promise<{ status: number; body: any }> {
+    > 69 |   const res = await page.request[method](url, data === undefined ? {} : { data });
+         |                                         ^
+      70 |   const text = await res.text();
+      71 |   let body: any = null;
+      72 |   try {
+        at call (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/support/ui.ts:69:41)
+        at removeUser (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:63:9)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:506:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-015-登录日志-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-015-登录日志-uat/error-context.md
+
+  60) [uat] › specs/15-system.spec.ts:634:3 › 15 系统管理 › UAT-SYS-019 AI 模型配置 ────────────────────────
+
+    Error: 保存 AI 配置
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 400
+
+      673 |       );
+      674 |       await page.getByRole('button', { name: '保存', exact: true }).click();
+    > 675 |       expect((await put).status(), '保存 AI 配置').toBe(200);
+          |                                                ^
+      676 |       await expect.poll(() => alertText, { timeout: 10_000 }).toContain('保存成功');
+      677 |
+      678 |       const after = await getSettings(page);
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/15-system.spec.ts:675:48
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-019-AI-模型配置-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-15-system-15-系统管理-UAT-SYS-019-AI-模型配置-uat/error-context.md
+
+  61) [uat] › specs/17-e2e.spec.ts:224:3 › 17 端到端场景 › UAT-E2E-001 资源 → 工作流 → 模型 → 仪表板 ──────────────
+
+    TypeError: res.status is not a function
+
+      68 | async function resourceEntry(page: Page, dir: string, name: string): Promise<Json> {
+      69 |   const res = await call(page, 'get', `/api/resources?path=${encodeURIComponent(dir)}`);
+    > 70 |   expect(res.status(), '读取资源目录').toBe(200);
+         |              ^
+      71 |   const entry = (res.body.entries as Json[]).find((e) => e.name === name);
+      72 |   expect(entry, `资源目录包含 ${name}`).toBeTruthy();
+      73 |   return entry;
+        at resourceEntry (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:70:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:238:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-001-资源-→-工作流-→-模型-→-仪表板-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-001-资源-→-工作流-→-模型-→-仪表板-uat/error-context.md
+
+  62) [uat] › specs/17-e2e.spec.ts:335:3 › 17 端到端场景 › UAT-E2E-002 上传 xlsx → 运行 → 日志 → 预览 ───────────
+
+    TypeError: res.status is not a function
+
+      68 | async function resourceEntry(page: Page, dir: string, name: string): Promise<Json> {
+      69 |   const res = await call(page, 'get', `/api/resources?path=${encodeURIComponent(dir)}`);
+    > 70 |   expect(res.status(), '读取资源目录').toBe(200);
+         |              ^
+      71 |   const entry = (res.body.entries as Json[]).find((e) => e.name === name);
+      72 |   expect(entry, `资源目录包含 ${name}`).toBeTruthy();
+      73 |   return entry;
+        at resourceEntry (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:70:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:354:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-002-上传-xlsx-→-运行-→-日志-→-预览-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-002-上传-xlsx-→-运行-→-日志-→-预览-uat/error-context.md
+
+  63) [uat] › specs/17-e2e.spec.ts:426:3 › 17 端到端场景 › UAT-E2E-003 Job 编排 + 定时调度 → 模型 → 仪表板刷新 ───────
+
+    TypeError: res.status is not a function
+
+      87 |   const workflow = { id: `wf-${Date.now()}`, name, nodes, edges, createdAt: 0, updatedAt: 0 };
+      88 |   const res = await call(page, 'post', '/api/workflows', { name, workflow, mappings: [] });
+    > 89 |   expect(res.status(), JSON.stringify(res.body)).toBe(201);
+         |              ^
+      90 |   return res.body.id as string;
+      91 | }
+      92 |
+        at createWorkflow (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:89:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:440:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-003-Job-编排-定时调度-→-模型-→-仪表板刷新-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-003-Job-编排-定时调度-→-模型-→-仪表板刷新-uat/error-context.md
+
+  64) [uat] › specs/17-e2e.spec.ts:541:3 › 17 端到端场景 › UAT-E2E-004 模型 → 透视/标签 → 仪表板 ─────────────────
+
+    TypeError: res.status is not a function
+
+      173 | async function createDashboard(page: Page, name: string, payload: Json): Promise<string> {
+      174 |   const res = await call(page, 'post', '/api/dashboards', { name, payload });
+    > 175 |   expect(res.status(), JSON.stringify(res.body)).toBe(201);
+          |              ^
+      176 |   return res.body.id as string;
+      177 | }
+      178 |
+        at createDashboard (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:175:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:612:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-004-模型-→-透视-标签-→-仪表板-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-004-模型-→-透视-标签-→-仪表板-uat/error-context.md
+
+  65) [uat] › specs/17-e2e.spec.ts:687:3 › 17 端到端场景 › UAT-E2E-005 AI 助手问答 → SQL → 结果 ───────────────
+
+    TypeError: res.status is not a function
+
+      184 | async function isConfigured(page: Page): Promise<boolean> {
+      185 |   const res = await call(page, 'get', '/api/assistant/status');
+    > 186 |   expect(res.status(), '读取 AI 配置状态').toBe(200);
+          |              ^
+      187 |   return Boolean(res.body?.configured);
+      188 | }
+      189 |
+        at isConfigured (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:186:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:690:17
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-005-AI-助手问答-→-SQL-→-结果-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-005-AI-助手问答-→-SQL-→-结果-uat/error-context.md
+
+  66) [uat] › specs/17-e2e.spec.ts:758:3 › 17 端到端场景 › UAT-E2E-006 仪表板 AI 智能体 → 应用 → 导出 ─────────────
+
+    TypeError: res.status is not a function
+
+      184 | async function isConfigured(page: Page): Promise<boolean> {
+      185 |   const res = await call(page, 'get', '/api/assistant/status');
+    > 186 |   expect(res.status(), '读取 AI 配置状态').toBe(200);
+          |              ^
+      187 |   return Boolean(res.body?.configured);
+      188 | }
+      189 |
+        at isConfigured (/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:186:14)
+        at /Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/specs/17-e2e.spec.ts:780:17
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-006-仪表板-AI-智能体-→-应用-→-导出-uat/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts/test-output/specs-17-e2e-17-端到端场景-UAT-E2E-006-仪表板-AI-智能体-→-应用-→-导出-uat/error-context.md
+
+  66 failed
+    [uat] › specs/02-connections.spec.ts:163:3 › 02 数据连接管理 › UAT-CONN-008 编辑时密码留空沿用 ────────────────
+    [uat] › specs/04-workflow-designer.spec.ts:160:3 › 04 工作流设计器 › UAT-WF-002 上传工作流成功 ──────────────
+    [uat] › specs/04-workflow-designer.spec.ts:345:3 › 04 工作流设计器 › UAT-WF-011 非法连线（自连） ─────────────
+    [uat] › specs/04-workflow-designer.spec.ts:504:3 › 04 工作流设计器 › UAT-WF-018 未保存离开确认 ──────────────
+    [uat] › specs/04-workflow-designer.spec.ts:636:3 › 04 工作流设计器 › UAT-WF-025 过滤双输出 ────────────────
+    [uat] › specs/04-workflow-designer.spec.ts:804:3 › 04 工作流设计器 › UAT-WF-032 唯一值双输出 ───────────────
+    [uat] › specs/04-workflow-designer.spec.ts:950:3 › 04 工作流设计器 › UAT-WF-038 转置 ───────────────────
+    [uat] › specs/05-workflow-runs.spec.ts:126:3 › 05 工作流运行 › UAT-RUN-004 节点失败处理 ───────────────────
+    [uat] › specs/05-workflow-runs.spec.ts:154:3 › 05 工作流运行 › UAT-RUN-005 失败自动重试 ───────────────────
+    [uat] › specs/06-jobs.spec.ts:151:3 › 06 Job 编排 › UAT-JOB-003 添加工作流节点 ──────────────────────────
+    [uat] › specs/06-jobs.spec.ts:187:3 › 06 Job 编排 › UAT-JOB-005 添加加载模型节点 ─────────────────────────
+    [uat] › specs/06-jobs.spec.ts:250:3 › 06 Job 编排 › UAT-JOB-007 保存校验 ─────────────────────────────
+    [uat] › specs/06-jobs.spec.ts:489:3 › 06 Job 编排 › UAT-JOB-018 跳过与禁用节点 ──────────────────────────
+    [uat] › specs/06-jobs.spec.ts:540:3 › 06 Job 编排 › UAT-JOB-020 Job 日志 ───────────────────────────
+    [uat] › specs/06-jobs.spec.ts:639:3 › 06 Job 编排 › UAT-JOB-024 Job 串行执行 ─────────────────────────
+    [uat] › specs/06-jobs.spec.ts:679:3 › 06 Job 编排 › UAT-JOB-013 时区配置 ─────────────────────────────
+    [uat] › specs/07-models.spec.ts:178:3 › 07 数据模型 › UAT-MODEL-005 同名模型覆盖确认 ───────────────────────
+    [uat] › specs/07-models.spec.ts:407:3 › 07 数据模型 › UAT-MODEL-010 统计信息 ───────────────────────────
+    [uat] › specs/07-models.spec.ts:626:3 › 07 数据模型 › UAT-MODEL-016 刷新模型 ───────────────────────────
+    [uat] › specs/08-resources.spec.ts:242:3 › 08 资源库 › UAT-RES-008 拖拽移动 ───────────────────────────
+    [uat] › specs/09-dashboard-basics.spec.ts:523:3 › 09 仪表板基础与页面 › UAT-DASH-012 添加资源 CSV 数据集 ──────
+    [uat] › specs/09-dashboard-basics.spec.ts:578:3 › 09 仪表板基础与页面 › UAT-DASH-015 字段格式设置 ────────────
+    [uat] › specs/10-visualizations.spec.ts:196:3 › 10 视觉对象与交互 › UAT-VIS-004 字段井命名 ─────────────────
+    [uat] › specs/10-visualizations.spec.ts:415:3 › 10 视觉对象与交互 › UAT-VIS-010 条形图族 ──────────────────
+    [uat] › specs/10-visualizations.spec.ts:1043:3 › 10 视觉对象与交互 › UAT-VIS-028 目标带 ──────────────────
+    [uat] › specs/10-visualizations.spec.ts:1094:3 › 10 视觉对象与交互 › UAT-VIS-030 格式面板 ─────────────────
+    [uat] › specs/10-visualizations.spec.ts:1123:3 › 10 视觉对象与交互 › UAT-VIS-031 交叉筛选 ─────────────────
+    [uat] › specs/10-visualizations.spec.ts:1161:3 › 10 视觉对象与交互 › UAT-VIS-032 钻取 ───────────────────
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:333:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-004 介于切片器 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:453:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-008 层次结构切片器 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:490:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-009 单/多选与全选 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:559:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-011 清除选择 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:582:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-012 外观配置 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:783:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-017 锁定与隐藏 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:920:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-021 应用书签 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:966:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-022 更新/重命名/删除书签 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1013:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-023 书签窗格折叠 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1076:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-025 选择窗格图层顺序 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1112:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-026 隐藏视觉对象 
+    [uat] › specs/11-filters-slicers-bookmarks.spec.ts:1141:3 › 11 筛选器 / 切片器 / 书签 / 选择窗格 › UAT-FILT-027 Tab 顺序 
+    [uat] › specs/14-dashboard-agent.spec.ts:150:3 › 14 仪表板 AI 智能体 › UAT-AGT-003 需求为空/超长 ───────────
+    [uat] › specs/14-dashboard-agent.spec.ts:170:3 › 14 仪表板 AI 智能体 › UAT-AGT-004 生成方案与槽位 ───────────
+    [uat] › specs/14-dashboard-agent.spec.ts:204:3 › 14 仪表板 AI 智能体 › UAT-AGT-005 槽位确认流程 ────────────
+    [uat] › specs/14-dashboard-agent.spec.ts:219:3 › 14 仪表板 AI 智能体 › UAT-AGT-006 生成预览限制 ────────────
+    [uat] › specs/14-dashboard-agent.spec.ts:253:3 › 14 仪表板 AI 智能体 › UAT-AGT-007 应用到画布 ─────────────
+    [uat] › specs/14-dashboard-agent.spec.ts:267:3 › 14 仪表板 AI 智能体 › UAT-AGT-008 应用后撤销 ─────────────
+    [uat] › specs/14-dashboard-agent.spec.ts:278:3 › 14 仪表板 AI 智能体 › UAT-AGT-009 重新生成 ──────────────
+    [uat] › specs/14-dashboard-agent.spec.ts:312:3 › 14 仪表板 AI 智能体 › UAT-AGT-011 无 API Key 降级 ──────
+    [uat] › specs/14-dashboard-agent.spec.ts:327:3 › 14 仪表板 AI 智能体 › UAT-AGT-012 字段容错与警告 ───────────
+    [uat] › specs/14-dashboard-agent.spec.ts:372:3 › 14 仪表板 AI 智能体 › UAT-AGT-014 权限限制 ──────────────
+    [uat] › specs/15-system.spec.ts:88:3 › 15 系统管理 › UAT-SYS-001 管理员首页 ─────────────────────────────
+    [uat] › specs/15-system.spec.ts:126:3 › 15 系统管理 › UAT-SYS-002 首页卡片跳转 ───────────────────────────
+    [uat] › specs/15-system.spec.ts:232:3 › 15 系统管理 › UAT-SYS-006 新建用户 ─────────────────────────────
+    [uat] › specs/15-system.spec.ts:270:3 › 15 系统管理 › UAT-SYS-007 用户名规则 ────────────────────────────
+    [uat] › specs/15-system.spec.ts:294:3 › 15 系统管理 › UAT-SYS-008 密码校验 ─────────────────────────────
+    [uat] › specs/15-system.spec.ts:327:3 › 15 系统管理 › UAT-SYS-010 重复用户名 ────────────────────────────
+    [uat] › specs/15-system.spec.ts:349:3 › 15 系统管理 › UAT-SYS-011 禁用/启用用户 ──────────────────────────
+    [uat] › specs/15-system.spec.ts:392:3 › 15 系统管理 › UAT-SYS-013 重置密码 ─────────────────────────────
+    [uat] › specs/15-system.spec.ts:466:3 › 15 系统管理 › UAT-SYS-015 登录日志 ─────────────────────────────
+    [uat] › specs/15-system.spec.ts:634:3 › 15 系统管理 › UAT-SYS-019 AI 模型配置 ──────────────────────────
+    [uat] › specs/17-e2e.spec.ts:224:3 › 17 端到端场景 › UAT-E2E-001 资源 → 工作流 → 模型 → 仪表板 ────────────────
+    [uat] › specs/17-e2e.spec.ts:335:3 › 17 端到端场景 › UAT-E2E-002 上传 xlsx → 运行 → 日志 → 预览 ─────────────
+    [uat] › specs/17-e2e.spec.ts:426:3 › 17 端到端场景 › UAT-E2E-003 Job 编排 + 定时调度 → 模型 → 仪表板刷新 ─────────
+    [uat] › specs/17-e2e.spec.ts:541:3 › 17 端到端场景 › UAT-E2E-004 模型 → 透视/标签 → 仪表板 ───────────────────
+    [uat] › specs/17-e2e.spec.ts:687:3 › 17 端到端场景 › UAT-E2E-005 AI 助手问答 → SQL → 结果 ─────────────────
+    [uat] › specs/17-e2e.spec.ts:758:3 › 17 端到端场景 › UAT-E2E-006 仪表板 AI 智能体 → 应用 → 导出 ───────────────
+  42 skipped
+  237 passed (25.5m)

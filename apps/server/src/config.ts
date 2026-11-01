@@ -3,6 +3,35 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** 支持的运行环境。 */
+export const ENVIRONMENTS = ['DEV', 'UAT', 'PRD'] as const;
+export type Environment = (typeof ENVIRONMENTS)[number];
+
+/** 所有环境共享的根数据目录（非隐藏）。可通过 setBaseDataDir 覆盖（测试用）。 */
+let _baseDataDir = process.env.HUSTSERVER_BASE_DIR || path.join(os.homedir(), 'hustserver');
+
+export function getBaseDataDir(): string {
+  return _baseDataDir;
+}
+
+export function setBaseDataDir(dir: string): void {
+  _baseDataDir = dir;
+}
+
+/** 某个环境的数据目录：{base}/{DEV|UAT|PRD}。 */
+export function envDataDir(env: Environment): string {
+  return path.join(_baseDataDir, env);
+}
+
+/** 共享会话库（跨环境，避免切换环境后会话失效）。 */
+export function sessionsDbFile(): string {
+  return path.join(_baseDataDir, 'sessions.sqlite');
+}
+
+export function isValidEnvironment(value: unknown): value is Environment {
+  return typeof value === 'string' && (ENVIRONMENTS as readonly string[]).includes(value);
+}
+
 export interface AppConfig {
   host: string;
   port: number;
@@ -30,8 +59,24 @@ export interface AppConfig {
   sharedDirs: string[];
 }
 
+/** 基于环境生成该环境的完整 AppConfig。 */
+export function envConfig(env: Environment, base: AppConfig): AppConfig {
+  const dataDir = envDataDir(env);
+  return {
+    ...base,
+    dataDir,
+    dbFile: path.join(dataDir, 'metadata.sqlite'),
+    modelDbFile: path.join(dataDir, 'models.duckdb'),
+    uploadDir: path.join(dataDir, 'uploads'),
+    outputDir: path.join(dataDir, 'outputs'),
+    spillDir: path.join(dataDir, 'spill'),
+    resourceDir: path.join(dataDir, 'resources'),
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const dataDir = env.HUSTSERVER_DATA_DIR || path.join(os.homedir(), '.hustserver');
+  // 若显式指定了 HUSTSERVER_DATA_DIR，用作默认环境的数据目录；否则用 DEV。
+  const dataDir = env.HUSTSERVER_DATA_DIR || envDataDir('DEV');
   // 资源库默认放在数据目录内，网页端与桌面版共用同一份。
   const resourceDir = env.HUSTSERVER_RESOURCE_DIR || path.join(dataDir, 'resources');
   // 前端产物默认解析到 apps/web/dist（src 与 dist 下结果一致）。
@@ -73,8 +118,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   };
 }
 
-export function ensureDirs(cfg: AppConfig): void {
-  for (const dir of [cfg.dataDir, cfg.uploadDir, cfg.outputDir, cfg.spillDir]) {
-    fs.mkdirSync(dir, { recursive: true });
+/** 确保根目录及所有环境子目录存在。 */
+export function ensureAllEnvDirs(): void {
+  fs.mkdirSync(_baseDataDir, { recursive: true });
+  for (const env of ENVIRONMENTS) {
+    const dataDir = envDataDir(env);
+    for (const sub of ['uploads', 'outputs', 'spill', 'resources']) {
+      fs.mkdirSync(path.join(dataDir, sub), { recursive: true });
+    }
   }
 }

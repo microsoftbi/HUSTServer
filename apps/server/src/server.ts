@@ -1,15 +1,15 @@
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import Fastify, { type FastifyInstance } from 'fastify';
-import type { Database } from 'better-sqlite3';
-import type { ModelWriteHook } from '@hustserver/engine';
-import type { AppConfig } from './config.js';
-import { auditRepo } from './modules/audit/repo.js';
+import type { AppConfig, Environment } from './config.js';
+import { ENVIRONMENTS } from './config.js';
+import { EnvManager } from './envManager.js';
+import { auditRepo, type AuditRepo } from './modules/audit/repo.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { assistantRoutes } from './modules/assistant/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
-import { loginLogsRepo } from './modules/auth/loginLogs.js';
-import { sessionsRepo } from './modules/auth/sessions.js';
+import { loginLogsRepo, type LoginLogsRepo } from './modules/auth/loginLogs.js';
+import { sessionsRepo, type SessionsRepo } from './modules/auth/sessions.js';
 import { connectionRoutes } from './modules/connections/routes.js';
 import { dataRoutes } from './modules/data/routes.js';
 import { dashboardRoutes } from './modules/dashboards/routes.js';
@@ -18,8 +18,8 @@ import { exploreRoutes } from './modules/explore/routes.js';
 import { jobsRepo } from './modules/jobs/repo.js';
 import { jobRoutes } from './modules/jobs/routes.js';
 import { createJobService, type JobService } from './modules/jobs/service.js';
+import { lineageRoutes } from './modules/lineage/routes.js';
 import { modelRoutes } from './modules/models/routes.js';
-import { dataModelsRepo } from './modules/models/repo.js';
 import { createModelStore, type ModelStore } from './modules/models/service.js';
 import { overviewRoutes } from './modules/overview/routes.js';
 import { createRecorder, type Recorder } from './modules/runs/recorder.js';
@@ -33,7 +33,7 @@ import { createScheduler, type Scheduler } from './modules/schedules/scheduler.j
 import { settingsRepo } from './modules/settings/repo.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { userAdminRoutes } from './modules/users/routes.js';
-import { usersRepo } from './modules/users/repo.js';
+import { usersRepo, type UsersRepo } from './modules/users/repo.js';
 import { workflowRoutes } from './modules/workflows/routes.js';
 
 declare module 'fastify' {
@@ -53,57 +53,74 @@ export interface AppOverrides {
 }
 
 export interface AppDeps {
-  db: Database;
+  envManager: EnvManager;
   config: AppConfig;
   logger?: boolean;
   overrides?: AppOverrides;
 }
 
 export async function buildServer(deps: AppDeps): Promise<FastifyInstance> {
-  // bodyLimit 高于仪表板 payload 上限（8MB），让路由层自己返回 payload_too_large
+  const { envManager, config } = deps;
+  envManager.ensureDirs();
+
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024 * 1024 });
-  await app.register(cookie, { secret: deps.config.sessionSecret });
+  await app.register(cookie, { secret: config.sessionSecret });
   await app.register(multipart, { limits: { fileSize: 200 * 1024 * 1024 } });
 
-  // 就绪探测：桌面版主进程轮询该接口后再打开窗口，免鉴权。
   app.get('/api/health', async () => ({ status: 'ok' }));
 
-  const users = usersRepo(deps.db);
-  const sessions = sessionsRepo(deps.db);
-  const loginLogs = loginLogsRepo(deps.db);
-  const audit = auditRepo(deps.db, {
-    // 审计写入失败只记日志，不影响业务响应
-    onError: (err) => app.log.warn({ err }, '审计日志写入失败'),
-  });
+  // 共享会话库（跨环境）
+  const sessions = sessionsRepo(envManager.getSessionsDb());
 
-  const recorder = deps.overrides?.recorder ?? createRecorder(deps.db);
-
-  const modelStore =
-    deps.overrides?.modelStore ?? createModelStore({ db: deps.db, config: deps.config });
-  if (!deps.overrides?.modelStore) {
-    // 优雅退出时关闭由 buildServer 自行创建的 DuckDB 模型库连接（注入的实例由调用方负责）
-    app.addHook('onClose', async () => {
-      modelStore.close();
-    });
-  }
-
-  /** Data Model 输出节点：把引擎写出的 Parquet 落到模型库，并按配置处理重名。 */
-  const writeModel: ModelWriteHook = async ({ modelName, onDuplicate, parquetPath }) => {
-    const existed = dataModelsRepo(deps.db).findByName(modelName) !== null;
-    if (existed && onDuplicate === 'error') {
-      throw new Error(`数据模型「${modelName}」已存在，按配置终止运行`);
+  // 按环境获取各类 repo 的工厂函数（按环境缓存，避免每次请求重建 prepared statements）
+  const usersCache = new Map<Environment, UsersRepo>();
+  const loginLogsCache = new Map<Environment, LoginLogsRepo>();
+  const auditCache = new Map<Environment, AuditRepo>();
+  const usersFor = (env: Environment): UsersRepo => {
+    let r = usersCache.get(env);
+    if (!r) {
+      r = usersRepo(envManager.getEnvContext(env).db);
+      usersCache.set(env, r);
     }
-    const result = await modelStore.importParquet({
-      modelName,
-      parquetPath,
-      sourceRef: { parquetPath },
-    });
-    return { rowCount: result.rowCount, replaced: existed };
+    return r;
+  };
+  const loginLogsFor = (env: Environment): LoginLogsRepo => {
+    let r = loginLogsCache.get(env);
+    if (!r) {
+      r = loginLogsRepo(envManager.getEnvContext(env).db);
+      loginLogsCache.set(env, r);
+    }
+    return r;
+  };
+  const auditFor = (env: Environment): AuditRepo => {
+    let r = auditCache.get(env);
+    if (!r) {
+      r = auditRepo(envManager.getEnvContext(env).db, {
+        onError: (err) => app.log.warn({ err }, '审计日志写入失败'),
+      });
+      auditCache.set(env, r);
+    }
+    return r;
   };
 
-  const runService =
-    deps.overrides?.runService ??
-    createRunService({ db: deps.db, config: deps.config, recorder, writeModel });
+  // 注入测试用的服务覆盖（recorder / runService / jobService / modelStore）。
+  // 路由通过 envManager.getEnvContext 取服务，故在此统一覆盖。
+  const o = deps.overrides;
+  if (o && (o.recorder || o.runService || o.jobService || o.modelStore)) {
+    const originalGetEnvContext = envManager.getEnvContext.bind(envManager);
+    envManager.getEnvContext = (env) => {
+      const ctx = originalGetEnvContext(env);
+      return {
+        ...ctx,
+        ...(o.recorder ? { recorder: o.recorder } : {}),
+        ...(o.runService ? { runService: o.runService } : {}),
+        ...(o.jobService ? { jobService: o.jobService } : {}),
+        ...(o.modelStore ? { modelStore: o.modelStore } : {}),
+      };
+    };
+  }
+
+  const getEnv = (env: Environment) => envManager.getEnvContext(env);
 
   const scheduler =
     deps.overrides?.scheduler ??
@@ -115,93 +132,80 @@ export async function buildServer(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('scheduler', scheduler);
   app.decorate('jobScheduler', jobScheduler);
 
-  const schedules = schedulesRepo(deps.db);
-  const fireWorkflow = (scheduleId: string): void => {
-    const row = schedules.findById(scheduleId);
-    if (!row) return;
-    runService.trigger(row.workflow_id, { triggerType: 'schedule', scheduleId });
-  };
+  // 同步所有环境的工作流调度；触发时按前缀解析环境
   const syncWorkflowScheduler = (): void => {
-    scheduler.sync(
-      schedules.listEnabled().map((s) => ({ id: s.id, expr: s.cron_expr, timezone: s.timezone })),
-      fireWorkflow,
-    );
+    const entries: Array<{ id: string; expr: string; timezone: string }> = [];
+    for (const env of ENVIRONMENTS) {
+      const ctx = envManager.getEnvContext(env);
+      const schedules = schedulesRepo(ctx.db);
+      for (const s of schedules.listEnabled()) {
+        entries.push({ id: `${env}:${s.id}`, expr: s.cron_expr, timezone: s.timezone });
+      }
+    }
+    scheduler.sync(entries, (prefixedId) => {
+      const [env, scheduleId] = prefixedId.split(':', 2) as [Environment, string];
+      const ctx = envManager.getEnvContext(env);
+      const row = schedulesRepo(ctx.db).findById(scheduleId);
+      if (!row) return;
+      getEnv(env).runService.trigger(row.workflow_id, { triggerType: 'schedule', scheduleId });
+    });
   };
   syncWorkflowScheduler();
 
-  const jobService =
-    deps.overrides?.jobService ?? createJobService({ db: deps.db, config: deps.config, runService, modelStore });
-  const jobs = jobsRepo(deps.db);
+  // 同步所有环境的 Job 调度
   const syncJobScheduler = (): void => {
-    jobScheduler.sync(
-      jobs.listEnabledScheduled().map((j) => ({ id: j.id, expr: j.cron_expr ?? '', timezone: j.timezone })),
-      (jobId) => {
-        jobService.trigger(jobId, { triggerType: 'schedule' });
-      },
-    );
+    const entries: Array<{ id: string; expr: string; timezone: string }> = [];
+    for (const env of ENVIRONMENTS) {
+      const ctx = envManager.getEnvContext(env);
+      const jobs = jobsRepo(ctx.db);
+      for (const j of jobs.listEnabledScheduled()) {
+        if (j.cron_expr) entries.push({ id: `${env}:${j.id}`, expr: j.cron_expr, timezone: j.timezone });
+      }
+    }
+    jobScheduler.sync(entries, (prefixedId) => {
+      const [env, jobId] = prefixedId.split(':', 2) as [Environment, string];
+      getEnv(env).jobService.trigger(jobId, { triggerType: 'schedule' });
+    });
   };
   syncJobScheduler();
 
-  authRoutes(app, { users, sessions, loginLogs, audit, sessionTtlMs: deps.config.sessionTtlMs });
-  userAdminRoutes(app, { users, sessions, loginLogs, audit });
-  workflowRoutes(app, { db: deps.db, config: deps.config, users, sessions, audit });
-  connectionRoutes(app, { db: deps.db, config: deps.config, users, sessions, audit });
-  dashboardRoutes(app, { db: deps.db, config: deps.config, users, sessions, audit });
-  dataRoutes(app, { db: deps.db, config: deps.config, users, sessions });
-  modelRoutes(app, { db: deps.db, config: deps.config, users, sessions, modelStore, audit });
-  resourceRoutes(app, {
-    resourceDir: deps.config.resourceDir,
-    uploadDir: deps.config.uploadDir,
-    users,
+  authRoutes(app, {
+    users: usersFor,
     sessions,
-    audit,
+    loginLogs: loginLogsFor,
+    audit: auditFor,
+    getEnv,
+    sessionTtlMs: config.sessionTtlMs,
   });
-  schemaRoutes(app, {
-    db: deps.db,
-    config: deps.config,
-    resourceDir: deps.config.resourceDir,
-    uploadDir: deps.config.uploadDir,
-    users,
-    sessions,
-  });
-  runRoutes(app, { db: deps.db, config: deps.config, users, sessions, recorder, runService, audit });
-  scheduleRoutes(app, { db: deps.db, config: deps.config, users, sessions, resync: syncWorkflowScheduler });
+  userAdminRoutes(app, { envManager, users: usersFor, sessions, loginLogs: loginLogsFor, audit: auditFor });
+  workflowRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  connectionRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  dashboardRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  dataRoutes(app, { envManager, users: usersFor, sessions });
+  modelRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  resourceRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  schemaRoutes(app, { envManager, users: usersFor, sessions });
+  runRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  scheduleRoutes(app, { envManager, users: usersFor, sessions, resync: syncWorkflowScheduler });
   jobRoutes(app, {
-    db: deps.db,
-    config: deps.config,
-    users,
+    envManager,
+    users: usersFor,
     sessions,
-    jobService,
     resync: syncJobScheduler,
-    audit,
+    audit: auditFor,
   });
 
-  const settings = settingsRepo(deps.db);
-  settingsRoutes(app, { config: deps.config, users, sessions, settings });
+  // settings / overview / audit / explore 用默认环境的 db（这些是系统级，不依赖用户环境）
+  const defaultCtx = envManager.getEnvContext('DEV');
+  const settings = settingsRepo(defaultCtx.db);
+  settingsRoutes(app, { config, envManager, users: usersFor, sessions, settings });
 
-  assistantRoutes(app, {
-    db: deps.db,
-    config: deps.config,
-    users,
-    sessions,
-    settings,
-    modelStore,
-  });
-
-  dashboardAgentRoutes(app, {
-    db: deps.db,
-    config: deps.config,
-    users,
-    sessions,
-    settings,
-    audit,
-  });
-
-  overviewRoutes(app, { db: deps.db, users, sessions });
-
-  auditRoutes(app, { audit, users, sessions, models: modelStore });
-
-  exploreRoutes(app, { db: deps.db, config: deps.config, users, sessions, modelStore });
+  assistantRoutes(app, { envManager, users: usersFor, sessions, settings });
+  lineageRoutes(app, { envManager, users: usersFor, sessions });
+  dashboardAgentRoutes(app, { envManager, users: usersFor, sessions, settings, audit: auditFor });
+  overviewRoutes(app, { envManager, users: usersFor, sessions });
+  auditRoutes(app, { audit: auditFor, users: usersFor, sessions, envManager });
+  exploreRoutes(app, { envManager, users: usersFor, sessions });
 
   return app;
 }

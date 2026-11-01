@@ -2,23 +2,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { closeSession, openModelDb } from '@hustserver/engine';
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig, type AppConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { dataModelsRepo } from '../src/modules/models/repo.js';
 import { createModelStore, type ModelStore } from '../src/modules/models/service.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let store: ModelStore;
-let db: Database.Database;
-let cfg: AppConfig;
 let viewerCookie: string;
 let viewerId: string;
+let env: ReturnType<typeof createTestEnv>;
 
 const CSV = [
   'region,amount,qty,note',
@@ -45,15 +42,15 @@ interface ColumnStatsLike {
 async function login(username: string): Promise<string> {
   const res = await app.inject({
     method: 'POST', url: '/api/auth/login',
-    payload: { username, password: 'pw123456' },
+    payload: { username, password: 'pw123456', environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 /** 建 store + app（store 首次使用时才打开 DuckDB 会话，故需在外部写库前先 close） */
 async function buildApp(): Promise<void> {
-  store = createModelStore({ db, config: cfg });
-  app = await buildServer({ db, config: cfg, logger: false, overrides: { modelStore: store } });
+  store = createModelStore({ db: env.db, config: env.config });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false, overrides: { modelStore: store } });
   await app.ready();
   viewerCookie = await login('viewer');
 }
@@ -73,29 +70,23 @@ function columnOf(body: { columns: ColumnStatsLike[] }, name: string): ColumnSta
 }
 
 beforeEach(async () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-models-stats-data-'));
   const resourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-models-stats-res-'));
   fs.writeFileSync(path.join(resourceDir, 'sales.csv'), CSV, 'utf-8');
 
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv({ HUSTSERVER_RESOURCE_DIR: resourceDir });
+  const db = env.db;
   const users = usersRepo(db);
   const passwordHash = await hashPassword('pw123456');
   const viewer = await users.create({ username: 'viewer', passwordHash, roles: ['dashboard_viewer'] });
   viewerId = viewer.id;
 
-  cfg = loadConfig({
-    SESSION_SECRET: 'x'.repeat(32),
-    ENCRYPTION_KEY: 'a'.repeat(64),
-    HUSTSERVER_DATA_DIR: dataDir,
-    HUSTSERVER_RESOURCE_DIR: resourceDir,
-  });
   await buildApp();
   await store.load({ source: 'file', modelName: 'stats_model', resourcePath: 'sales.csv' }, viewerId);
 });
 
 afterEach(() => {
   store.close();
+  env.cleanup();
 });
 
 describe('POST /api/models/stats', () => {
@@ -136,11 +127,11 @@ describe('POST /api/models/stats', () => {
   it('数值列全为空时数值统计项为 null', async () => {
     // 直接建 DuckDB 表（CSV auto_detect 无法造出全空的数值列）；先关掉已持有会话的 store
     store.close();
-    const seed = await openModelDb(cfg.modelDbFile);
+    const seed = await openModelDb(env.config.modelDbFile);
     // CREATE TABLE AS SELECT（无 FROM）本身产生一行全 NULL 数据
     await seed.connection.run('CREATE TABLE all_null AS SELECT CAST(NULL AS BIGINT) AS a');
     closeSession(seed);
-    dataModelsRepo(db).upsert({
+    dataModelsRepo(env.db).upsert({
       name: 'all_null',
       sourceKind: 'csv',
       sourceRef: JSON.stringify({ resourcePath: 'sales.csv' }),

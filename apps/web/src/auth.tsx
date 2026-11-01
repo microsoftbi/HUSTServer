@@ -6,7 +6,7 @@ import type { Capability, Role } from './roles.js';
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
-  login(username: string, password: string): Promise<void>;
+  login(username: string, password: string, environment: 'DEV' | 'UAT' | 'PRD'): Promise<void>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
   hasCap(cap: Capability): boolean;
@@ -32,8 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const me = await api.post<SessionUser>('/api/auth/login', { body: { username, password } });
+  const login = useCallback(async (username: string, password: string, environment: 'DEV' | 'UAT' | 'PRD') => {
+    const me = await api.post<SessionUser>('/api/auth/login', { body: { username, password, environment } });
     setUser(me);
   }, []);
 

@@ -1,7 +1,7 @@
-import type { Database } from 'better-sqlite3';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ColumnInfo } from '@hustserver/engine';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
+import type { EnvManager } from '../../envManager.js';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
 import type { AuditRecorder } from '../audit/repo.js';
 import { readAssistantConfig } from '../assistant/config.js';
@@ -17,12 +17,11 @@ import { normalizeSlots, specWidgetCount, type AgentModel } from './schema.js';
 const MAX_PROMPT_LENGTH = 4000;
 
 export interface DashboardAgentRoutesDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
   settings: SettingsRepo;
-  audit: AuditRecorder;
+  audit: (env: Environment) => AuditRecorder;
 }
 
 /**
@@ -30,13 +29,20 @@ export interface DashboardAgentRoutesDeps {
  * plan 只解析槽位与出题；generate 输出语义结构，坐标与尺寸由前端生成。
  */
 export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentRoutesDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
-  const repo = dataModelsRepo(deps.db);
-  const columnConfigs = modelColumnConfigsRepo(deps.db);
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
   const service = createDashboardAgentService();
 
   /** 可见模型：管理员看全部，其他人看自己的与无归属的公共模型 */
-  const visibleModels = (isAdmin: boolean, userId: string): AgentModel[] =>
+  const visibleModels = (
+    repo: ReturnType<typeof dataModelsRepo>,
+    columnConfigs: ReturnType<typeof modelColumnConfigsRepo>,
+    isAdmin: boolean,
+    userId: string,
+  ): AgentModel[] =>
     repo
       .list()
       .filter((row) => isAdmin || row.owner_id === userId || row.owner_id === null)
@@ -50,8 +56,10 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
         };
       });
 
-  const modelsOf = (req: FastifyRequest): AgentModel[] =>
-    visibleModels(req.auth!.caps.has('admin'), req.auth!.userId);
+  const modelsOf = (req: FastifyRequest): AgentModel[] => {
+    const db = req.env!.db;
+    return visibleModels(dataModelsRepo(db), modelColumnConfigsRepo(db), req.auth!.caps.has('admin'), req.auth!.userId);
+  };
 
   app.get(
     '/api/dashboard-agent/models',
@@ -100,7 +108,7 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
           ...(answer && typeof answer === 'object' ? { answer: answer as AgentAnswer } : {}),
           history,
           models,
-          cfg: readAssistantConfig(deps.config, deps.settings),
+          cfg: readAssistantConfig(req.env!.config, deps.settings),
         });
       } catch (err) {
         return reply.code(502).send({
@@ -132,9 +140,9 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
           prompt,
           slots,
           models,
-          cfg: readAssistantConfig(deps.config, deps.settings),
+          cfg: readAssistantConfig(req.env!.config, deps.settings),
         });
-        deps.audit.record({
+        deps.audit(req.env!.environment).record({
           userId: req.auth!.userId,
           action: 'other',
           resource: 'dashboard',

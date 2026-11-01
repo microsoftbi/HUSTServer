@@ -1,8 +1,6 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { buildServer } from '../src/server.js';
 import { assistantRepo } from '../src/modules/assistant/repo.js';
 import { createAssistantService } from '../src/modules/assistant/service.js';
@@ -10,12 +8,7 @@ import { hashPassword } from '../src/modules/auth/password.js';
 import { dataModelsRepo, modelLabelsRepo } from '../src/modules/models/repo.js';
 import type { ModelStore } from '../src/modules/models/service.js';
 import type { QueryResult } from '../src/modules/data/query.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 const RESULT: QueryResult = {
   columns: [{ name: 'amount', type: 'number' }],
@@ -39,10 +32,11 @@ describe('assistant service（Text2SQL 流水线）', () => {
   let db: Database.Database;
   let userId: string;
   let rawQuery: ReturnType<typeof vi.fn>;
+  let env: ReturnType<typeof createTestEnv>;
 
   beforeEach(async () => {
-    db = new Database(':memory:');
-    migrate(db);
+    env = createTestEnv();
+    db = env.db;
     const users = (await import('../src/modules/users/repo.js')).usersRepo(db);
     const user = users.create({
       username: 'tester',
@@ -64,6 +58,7 @@ describe('assistant service（Text2SQL 流水线）', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    env.cleanup();
   });
 
   function service() {
@@ -277,19 +272,20 @@ describe('assistant routes', () => {
   let app: FastifyInstance;
   let adminCookie: string;
   let viewerCookie: string;
+  let env: ReturnType<typeof createTestEnv>;
 
   async function login(username: string, password: string): Promise<string> {
     const res = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username, password },
+      payload: { username, password, environment: 'DEV' },
     });
     return res.headers['set-cookie']!.toString().split(';')[0]!;
   }
 
   beforeEach(async () => {
-    const db = new Database(':memory:');
-    migrate(db);
+    env = createTestEnv();
+    const db = env.db;
     const users = (await import('../src/modules/users/repo.js')).usersRepo(db);
     users.create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
     users.create({
@@ -297,7 +293,7 @@ describe('assistant routes', () => {
       passwordHash: await hashPassword('viewer123'),
       roles: ['dashboard_viewer'],
     });
-    app = await buildServer({ db, config: cfg, logger: false });
+    app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
     await app.ready();
     adminCookie = await login('admin', 'admin123');
     viewerCookie = await login('viewer', 'viewer123');
@@ -305,6 +301,7 @@ describe('assistant routes', () => {
 
   afterEach(async () => {
     await app.close();
+    env.cleanup();
   });
 
   it('未登录 401，无连接使用权限 403', async () => {

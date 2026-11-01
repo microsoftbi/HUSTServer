@@ -1,39 +1,42 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { encryptConfig, decryptConfig, maskConnection } from '../src/modules/connections/crypto.js';
 import { connectionsRepo } from '../src/modules/connections/repo.js';
+import { createTestEnv } from './helper.js';
 
 const KEY = 'b'.repeat(64);
-const cfg = loadConfig({ SESSION_SECRET: 'x'.repeat(32), ENCRYPTION_KEY: KEY, HUSTSERVER_DATA_DIR: '/tmp/hustserver-test' });
 
 let app: FastifyInstance;
 let db: Database.Database;
 let adminCookie: string;
 let aliceCookie: string;
 let bobCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(u: string, p: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv({ ENCRYPTION_KEY: KEY });
+  db = env.db;
   await usersRepo(db).create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
   await usersRepo(db).create({ username: 'bob', passwordHash: await hashPassword('bob12345'), roles: ['workflow_author'] });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   adminCookie = await login('admin', 'admin123');
   aliceCookie = await login('alice', 'alice123');
   bobCookie = await login('bob', 'bob12345');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('crypto', () => {

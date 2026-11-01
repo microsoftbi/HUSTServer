@@ -1,12 +1,13 @@
-import type { Database } from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { requireAdmin, requireAuth } from '../../plugins/guards.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { UsersRepo } from '../users/repo.js';
+import type { EnvManager } from '../../envManager.js';
+import type { Environment } from '../../config.js';
 
 export interface OverviewRouteDeps {
-  db: Database;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
 }
 
@@ -42,10 +43,15 @@ function lastNDates(days: number): string[] {
 }
 
 export function overviewRoutes(app: FastifyInstance, deps: OverviewRouteDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   /** 管理员概览：各类资源按天的新建数量（首页折线图用） */
   app.get('/api/admin/overview', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const db = req.env!.db;
     const q = req.query as { days?: string };
     const raw = q.days === undefined || q.days === '' ? DEFAULT_DAYS : Number(q.days);
     if (!Number.isInteger(raw) || raw < 1 || raw > MAX_DAYS) {
@@ -59,7 +65,7 @@ export function overviewRoutes(app: FastifyInstance, deps: OverviewRouteDeps): v
 
     const counts = {} as Record<Source, number[]>;
     for (const key of Object.keys(SOURCES) as Source[]) {
-      const rows = deps.db
+      const rows = db
         .prepare(
           `SELECT date(created_at / 1000, 'unixepoch', 'localtime') AS d, COUNT(*) AS c
            FROM ${SOURCES[key]} WHERE created_at >= ? GROUP BY d`,

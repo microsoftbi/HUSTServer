@@ -2,6 +2,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { SessionsRepo } from '../modules/auth/sessions.js';
 import type { UsersRepo } from '../modules/users/repo.js';
 import { capabilitiesOf, CAP_LABELS, type Capability, type Role } from '../modules/users/roles.js';
+import type { EnvContext } from '../envManager.js';
+import type { Environment } from '../config.js';
 
 export interface AuthContext {
   userId: string;
@@ -13,12 +15,17 @@ export interface AuthContext {
 declare module 'fastify' {
   interface FastifyRequest {
     auth?: AuthContext;
+    env?: EnvContext;
   }
 }
 
 export const SESSION_COOKIE = 'hs_session';
 
-export function requireAuth(deps: { users: UsersRepo; sessions: SessionsRepo }) {
+export function requireAuth(deps: {
+  users: (env: Environment) => UsersRepo;
+  sessions: SessionsRepo;
+  getEnv: (env: Environment) => EnvContext;
+}) {
   return async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const token = req.cookies[SESSION_COOKIE];
     if (!token) {
@@ -30,13 +37,15 @@ export function requireAuth(deps: { users: UsersRepo; sessions: SessionsRepo }) 
       await reply.code(401).send({ error: '会话无效或已过期' });
       return;
     }
-    const user = deps.users.findById(sess.user_id);
+    const ctx = deps.getEnv(sess.environment);
+    const user = deps.users(sess.environment).findById(sess.user_id);
     if (!user || user.status !== 'active') {
       await reply.code(401).send({ error: '账号不可用' });
       return;
     }
-    const roles = deps.users.rolesOf(user.id);
+    const roles = deps.users(sess.environment).rolesOf(user.id);
     req.auth = { userId: user.id, username: user.username, roles, caps: capabilitiesOf(roles) };
+    req.env = ctx;
   };
 }
 

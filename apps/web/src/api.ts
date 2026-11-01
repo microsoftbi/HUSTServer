@@ -5,6 +5,7 @@ export interface SessionUser {
   username: string;
   roles: Role[];
   capabilities: Capability[];
+  environment: 'DEV' | 'UAT' | 'PRD';
 }
 
 export interface RequestOptions {

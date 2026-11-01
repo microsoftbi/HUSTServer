@@ -1,12 +1,7 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ensureBootstrapAdmin } from '../src/bootstrap.js';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { jobRunsRepo, jobStepRunsRepo, jobsRepo } from '../src/modules/jobs/repo.js';
 import type { JobService } from '../src/modules/jobs/service.js';
 import { createRecorder, type Recorder } from '../src/modules/runs/recorder.js';
@@ -14,16 +9,7 @@ import { runsRepo } from '../src/modules/runs/repo.js';
 import type { RunService } from '../src/modules/runs/service.js';
 import type { Scheduler } from '../src/modules/schedules/scheduler.js';
 import { buildServer } from '../src/server.js';
-
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hustserver-e2e-'));
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: dataDir,
-  BOOTSTRAP_ADMIN_USER: 'root',
-  BOOTSTRAP_ADMIN_PASSWORD: 'root12345',
-});
+import { createTestEnv } from './helper.js';
 
 /** 从 inject 响应中取出会话 Cookie 的 name=value 部分。 */
 function cookieFrom(res: { headers: Record<string, unknown> }): string {
@@ -40,12 +26,15 @@ describe('端到端冒烟：建号 → 工作流 → 调度 → 运行 → 设�
   let workflowId = '';
   let stubScheduler: Scheduler;
   let stubJobScheduler: Scheduler;
+  let env: ReturnType<typeof createTestEnv>;
 
   beforeAll(async () => {
-    db = new Database(path.join(dataDir, 'e2e.sqlite'));
-    db.pragma('foreign_keys = ON');
-    migrate(db);
-    await ensureBootstrapAdmin(db, cfg, { info() {}, warn() {} });
+    env = createTestEnv({
+      BOOTSTRAP_ADMIN_USER: 'root',
+      BOOTSTRAP_ADMIN_PASSWORD: 'root12345',
+    });
+    db = env.db;
+    await ensureBootstrapAdmin(db, env.config, { info() {}, warn() {} });
 
     // 注入桩：真实 recorder（无原生依赖）+ 直接落库的 runService（不拉起 DuckDB）+ 空 scheduler（不起真实定时器）
     const recorder: Recorder = createRecorder(db);
@@ -83,15 +72,15 @@ describe('端到端冒烟：建号 → 工作流 → 调度 → 运行 → 设�
     };
 
     app = await buildServer({
-      db,
-      config: cfg,
+      envManager: env.envManager,
+      config: env.config,
       overrides: { recorder, runService, scheduler: stubScheduler, jobService: stubJobService, jobScheduler: stubJobScheduler },
     });
 
     const login = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'root', password: 'root12345' },
+      payload: { username: 'root', password: 'root12345', environment: 'DEV' },
     });
     expect(login.statusCode).toBe(200);
     adminCookie = cookieFrom(login);
@@ -99,8 +88,7 @@ describe('端到端冒烟：建号 → 工作流 → 调度 → 运行 → 设�
 
   afterAll(async () => {
     await app.close();
-    db.close();
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    env.cleanup();
   });
 
   it('buildServer 暴露注入的 scheduler 装饰器', () => {
@@ -121,7 +109,7 @@ describe('端到端冒烟：建号 → 工作流 → 调度 → 运行 → 设�
     const login = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'alice', password: 'password1' },
+      payload: { username: 'alice', password: 'password1', environment: 'DEV' },
     });
     expect(login.statusCode).toBe(200);
     userCookie = cookieFrom(login);

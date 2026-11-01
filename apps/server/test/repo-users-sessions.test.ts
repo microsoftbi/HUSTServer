@@ -47,7 +47,7 @@ describe('usersRepo', () => {
 
   it('删除用户级联清理会话', () => {
     const u = users.create({ username: 'carol', passwordHash: 'h', roles: ['workflow_author'] });
-    const s = sessions.create(u.id, 10_000);
+    const s = sessions.create(u.id, 10_000, 'DEV');
     users.remove(u.id);
     expect(sessions.findValid(s.token)).toBeNull();
   });
@@ -56,19 +56,19 @@ describe('usersRepo', () => {
 describe('sessionsRepo', () => {
   it('创建后可校验', () => {
     const u = users.create({ username: 'dave', passwordHash: 'h', roles: ['workflow_author'] });
-    const s = sessions.create(u.id, 10_000);
+    const s = sessions.create(u.id, 10_000, 'DEV');
     expect(sessions.findValid(s.token)?.user_id).toBe(u.id);
   });
 
   it('过期即失效并清理', () => {
     const u = users.create({ username: 'eve', passwordHash: 'h', roles: ['workflow_author'] });
-    const s = sessions.create(u.id, 1000);
+    const s = sessions.create(u.id, 1000, 'DEV');
     expect(sessions.findValid(s.token, Date.now() + 5000)).toBeNull();
   });
 
   it('登出移除会话', () => {
     const u = users.create({ username: 'frank', passwordHash: 'h', roles: ['workflow_author'] });
-    const s = sessions.create(u.id, 10_000);
+    const s = sessions.create(u.id, 10_000, 'DEV');
     sessions.remove(s.token);
     expect(sessions.findValid(s.token)).toBeNull();
   });

@@ -1,0 +1,16 @@
+{
+  "name": "hustserver-uat-automation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HUSTServer UAT 自动化测试（Playwright）",
+  "scripts": {
+    "test": "playwright test",
+    "test:spec": "playwright test --project=uat",
+    "report": "node scripts/report.mjs",
+    "report:html": "playwright show-report artifacts/html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1"
+  }
+}

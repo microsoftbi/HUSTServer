@@ -1,14 +1,11 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { encryptConfig } from '../src/modules/connections/crypto.js';
 import { connectionsRepo } from '../src/modules/connections/repo.js';
-import { migrate } from '../src/db/migrate.js';
 import { jobRunsRepo, type JobRunRow } from '../src/modules/jobs/repo.js';
 import type { JobService } from '../src/modules/jobs/service.js';
 import type { Recorder } from '../src/modules/runs/recorder.js';
@@ -16,16 +13,7 @@ import type { RunService } from '../src/modules/runs/service.js';
 import type { Scheduler } from '../src/modules/schedules/scheduler.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
-
-const dataDir = mkdtempSync(join(tmpdir(), 'hs-job-routes-'));
-const resourceDir = mkdtempSync(join(tmpdir(), 'hs-job-routes-res-'));
-writeFileSync(join(resourceDir, 'sales.csv'), 'id,amount\n1,10\n2,20\n', 'utf-8');
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: dataDir,
-  HUSTSERVER_RESOURCE_DIR: resourceDir,
-});
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let db: Database.Database;
@@ -34,17 +22,19 @@ let aliceCookie: string;
 let bobCookie: string;
 let workflowId: string;
 let sharedConnId: string;
+let env: ReturnType<typeof createTestEnv>;
 const triggerJob = vi.fn(() => ({ id: 'jr-test' } as unknown as JobRunRow));
 const cancelJob = vi.fn(() => true);
 
 async function login(username: string, password: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  writeFileSync(join(env.config.resourceDir, 'sales.csv'), 'id,amount\n1,10\n2,20\n', 'utf-8');
+  db = env.db;
   await usersRepo(db).create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   const alice = await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
   await usersRepo(db).create({ username: 'bob', passwordHash: await hashPassword('bob12345'), roles: ['workflow_author'] });
@@ -56,7 +46,7 @@ beforeEach(async () => {
   const jobService = { trigger: triggerJob, cancel: cancelJob, whenIdle: async () => {} } as unknown as JobService;
 
   app = await buildServer({
-    db, config: cfg, logger: false,
+    envManager: env.envManager, config: env.config, logger: false,
     overrides: { recorder, runService, scheduler, jobService, jobScheduler },
   });
   await app.ready();
@@ -71,12 +61,16 @@ beforeEach(async () => {
   workflowId = wf.json().id;
   sharedConnId = connectionsRepo(db).create({
     ownerId: alice.id, name: '共享库', type: 'sqlserver',
-    configEncrypted: encryptConfig({ server: '127.0.0.1', database: 'd', user: 'sa', password: 'p' }, cfg.encryptionKey.toString('hex')),
+    configEncrypted: encryptConfig({ server: '127.0.0.1', database: 'd', user: 'sa', password: 'p' }, env.config.encryptionKey.toString('hex')),
     shared: true,
   }).id;
   triggerJob.mockClear();
   cancelJob.mockReset();
   cancelJob.mockReturnValue(true);
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('job routes', () => {

@@ -13,39 +13,44 @@ import {
 import type { Database } from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { UsersRepo } from '../users/repo.js';
 import type { AuditRecorder } from '../audit/repo.js';
 import { workflowsRepo } from '../workflows/repo.js';
-import type { Recorder } from './recorder.js';
 import { runLogsRepo, runNodeResultsRepo, runsRepo } from './repo.js';
-import type { RunService } from './service.js';
 import { endSse, eventName, openSse, writeEvent } from './sse.js';
+import type { EnvManager } from '../../envManager.js';
 
 export interface RunRoutesDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
-  recorder: Recorder;
-  runService: RunService;
-  audit: AuditRecorder;
+  audit: (env: Environment) => AuditRecorder;
+}
+
+function makeRepos(db: Database) {
+  return {
+    runs: runsRepo(db),
+    nodes: runNodeResultsRepo(db),
+    logs: runLogsRepo(db),
+    workflows: workflowsRepo(db),
+  };
 }
 
 export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
-  const runs = runsRepo(deps.db);
-  const nodes = runNodeResultsRepo(deps.db);
-  const logs = runLogsRepo(deps.db);
-  const workflows = workflowsRepo(deps.db);
-  const guard = requireAuth({ users: deps.users, sessions: deps.sessions });
+  const guard = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   const canAccess = (ownerId: string, isAdmin: boolean, userId: string): boolean =>
     isAdmin || ownerId === userId;
 
   /** 校验 run 归属，返回 run 及其工作流；不通过时已发送错误响应。 */
-  function authorizeRun(runId: string, isAdmin: boolean, userId: string): { run: ReturnType<typeof runs.findById>; ok: boolean } {
+  function authorizeRun(runs: ReturnType<typeof makeRepos>['runs'], workflows: ReturnType<typeof makeRepos>['workflows'], runId: string, isAdmin: boolean, userId: string): { run: ReturnType<typeof runs.findById>; ok: boolean } {
     const run = runs.findById(runId);
     if (!run) return { run: null, ok: false };
     const wf = workflows.findById(run.workflow_id);
@@ -54,6 +59,8 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
 
   app.post('/api/workflows/:id/runs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const { workflows } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     const wf = workflows.findById(id);
     if (!wf) return reply.code(404).send({ error: '工作流不存在' });
     if (!canAccess(wf.owner_id, req.auth!.caps.has('admin'), req.auth!.userId)) {
@@ -91,7 +98,7 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
         return reply.code(400).send({ error: '缓存至此需要指定目标节点' });
       }
       const cacheToken = nanoid(12);
-      const run = deps.runService.trigger(id, {
+      const run = req.env!.runService.trigger(id, {
         triggerType: 'manual',
         triggeredBy: req.auth!.userId,
         targetNodeId,
@@ -99,7 +106,7 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
       });
       // 边界节点及其全部上游：前端据此标记「已缓存」。
       const cachedNodeIds = [...ancestorNodeIds(workflow, targetNodeId), targetNodeId];
-      deps.audit.record({
+      audit.record({
         userId: req.auth!.userId,
         action: 'other',
         resource: 'workflow',
@@ -115,13 +122,13 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
       return reply.code(400).send({ error: '缓存已失效', code: 'CACHE_EXPIRED' });
     }
 
-    const run = deps.runService.trigger(id, {
+    const run = req.env!.runService.trigger(id, {
       triggerType: 'manual',
       triggeredBy: req.auth!.userId,
       ...(targetNodeId ? { targetNodeId } : {}),
       ...(cacheToken ? { cacheToken } : {}),
     });
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'other',
       resource: 'workflow',
@@ -139,6 +146,7 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
 
   app.get('/api/workflows/:id/runs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const { runs, workflows } = makeRepos(req.env!.db);
     const wf = workflows.findById(id);
     if (!wf) return reply.code(404).send({ error: '工作流不存在' });
     if (!canAccess(wf.owner_id, req.auth!.caps.has('admin'), req.auth!.userId)) {
@@ -156,10 +164,11 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
   // 取消运行：引擎在当前节点结束后停止，剩余节点标记为跳过。
   app.post('/api/runs/:runId/cancel', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { runId } = req.params as { runId: string };
-    const authorized = authorizeRun(runId, req.auth!.caps.has('admin'), req.auth!.userId);
+    const { runs, workflows } = makeRepos(req.env!.db);
+    const authorized = authorizeRun(runs, workflows, runId, req.auth!.caps.has('admin'), req.auth!.userId);
     if (!authorized.run) return reply.code(404).send({ error: '运行不存在' });
     if (!authorized.ok) return reply.code(403).send({ error: '无权访问' });
-    if (!deps.runService.cancel(runId)) {
+    if (!req.env!.runService.cancel(runId)) {
       return reply.code(409).send({ error: '当前运行不可取消', code: 'RUN_NOT_CANCELABLE' });
     }
     return { ok: true };
@@ -167,14 +176,16 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
 
   app.get('/api/runs/:runId', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { runId } = req.params as { runId: string };
-    const authorized = authorizeRun(runId, req.auth!.caps.has('admin'), req.auth!.userId);
+    const { runs, nodes, workflows } = makeRepos(req.env!.db);
+    const authorized = authorizeRun(runs, workflows, runId, req.auth!.caps.has('admin'), req.auth!.userId);
     if (!authorized.run) return reply.code(404).send({ error: '运行不存在' });
     if (!authorized.ok) return reply.code(403).send({ error: '无权访问' });
     return { run: authorized.run, nodes: nodes.listByRun(runId) };
   });
   app.get('/api/runs/:runId/logs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { runId } = req.params as { runId: string };
-    const authorized = authorizeRun(runId, req.auth!.caps.has('admin'), req.auth!.userId);
+    const { runs, logs, workflows } = makeRepos(req.env!.db);
+    const authorized = authorizeRun(runs, workflows, runId, req.auth!.caps.has('admin'), req.auth!.userId);
     if (!authorized.run) return reply.code(404).send({ error: '运行不存在' });
     if (!authorized.ok) return reply.code(403).send({ error: '无权访问' });
     const q = req.query as { after?: string; limit?: string };
@@ -185,7 +196,8 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
 
   app.get('/api/runs/:runId/preview', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { runId } = req.params as { runId: string };
-    const authorized = authorizeRun(runId, req.auth!.caps.has('admin'), req.auth!.userId);
+    const { runs, workflows } = makeRepos(req.env!.db);
+    const authorized = authorizeRun(runs, workflows, runId, req.auth!.caps.has('admin'), req.auth!.userId);
     if (!authorized.run) return reply.code(404).send({ error: '运行不存在' });
     if (!authorized.ok) return reply.code(403).send({ error: '无权访问' });
 
@@ -221,7 +233,9 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
 
   app.get('/api/runs/:runId/events', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { runId } = req.params as { runId: string };
-    const authorized = authorizeRun(runId, req.auth!.caps.has('admin'), req.auth!.userId);
+    const { runs, workflows } = makeRepos(req.env!.db);
+    const recorder = req.env!.recorder;
+    const authorized = authorizeRun(runs, workflows, runId, req.auth!.caps.has('admin'), req.auth!.userId);
     if (!authorized.run) return reply.code(404).send({ error: '运行不存在' });
     if (!authorized.ok) return reply.code(403).send({ error: '无权访问' });
 
@@ -246,7 +260,7 @@ export function runRoutes(app: FastifyInstance, deps: RunRoutesDeps): void {
     // 前端会读到 queued 快照并卡在「运行中」；故轮询等待会话挂载或运行进入终态。
     const subscribe = (): void => {
       if (closed) return;
-      off = deps.recorder.subscribe(
+      off = recorder.subscribe(
         runId,
         (event) => writeEvent(reply, eventName(event), event),
         finish,

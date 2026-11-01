@@ -1,14 +1,11 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
+import { createTestEnv } from './helper.js';
 
 const KEY = 'b'.repeat(64);
 
@@ -16,38 +13,36 @@ let app: FastifyInstance;
 let resourceDir: string;
 let csvPath: string;
 let cookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
-    payload: { username: 'alice', password: 'alice123' },
+    payload: { username: 'alice', password: 'alice123', environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  resourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hust-schema-'));
+  env = createTestEnv({ ENCRYPTION_KEY: KEY });
+  resourceDir = env.config.resourceDir;
   csvPath = path.join(resourceDir, 'demo.csv');
   fs.writeFileSync(csvPath, 'id,name\n1,alice\n2,bob\n', 'utf-8');
 
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hust-schema-data-'));
-  const db = new Database(':memory:');
-  migrate(db);
+  const db = env.db;
   await usersRepo(db).create({
     username: 'alice',
     passwordHash: await hashPassword('alice123'),
     roles: ['workflow_author'],
   });
-  const cfg = loadConfig({
-    SESSION_SECRET: 'x'.repeat(32),
-    ENCRYPTION_KEY: KEY,
-    HUSTSERVER_DATA_DIR: dataDir,
-    HUSTSERVER_RESOURCE_DIR: resourceDir,
-  });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   cookie = await login();
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('schema routes', () => {

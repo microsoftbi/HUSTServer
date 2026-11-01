@@ -1,30 +1,24 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { auditRepo } from '../src/modules/audit/repo.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { dataModelsRepo } from '../src/modules/models/repo.js';
 import { usersRepo } from '../src/modules/users/repo.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let db: Database.Database;
 let viewerCookie: string;
 let authorCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string, password: string): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
-    payload: { username, password },
+    payload: { username, password, environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
@@ -47,8 +41,8 @@ function seedOrders(): void {
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   await usersRepo(db).create({
     username: 'viewer',
     passwordHash: await hashPassword('viewer123'),
@@ -59,10 +53,14 @@ beforeEach(async () => {
     passwordHash: await hashPassword('author123'),
     roles: ['dashboard_author'],
   });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   viewerCookie = await login('viewer', 'viewer123');
   authorCookie = await login('author', 'author123');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('仪表板智能体路由门禁', () => {

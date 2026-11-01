@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Database } from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import type { ColumnInfo } from '@hustserver/engine';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { AuditRecorder } from '../audit/repo.js';
@@ -22,18 +22,16 @@ import {
   MODEL_NAME_RE,
   PIVOT_AGGS,
   type LoadModelConfig,
-  type ModelStore,
   type PivotAgg,
   type PivotSpec,
 } from './service.js';
+import type { EnvManager } from '../../envManager.js';
 
 export interface ModelRouteDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
-  modelStore: ModelStore;
-  audit: AuditRecorder;
+  audit: (env: Environment) => AuditRecorder;
 }
 
 /** 透视维度字段数上限（行、列各自） */
@@ -44,6 +42,15 @@ const MAX_PIVOT_VALUES = 4;
 const MAX_PIVOT_FILTERS = 3;
 /** 数据标签（Markdown）字符数上限 */
 const MAX_LABEL_LENGTH = 20000;
+
+function makeRepos(db: Database) {
+  return {
+    repo: dataModelsRepo(db),
+    columnConfigs: modelColumnConfigsRepo(db),
+    labels: modelLabelsRepo(db),
+    connections: connectionsRepo(db),
+  };
+}
 
 /** 校验透视请求体：只做形状与白名单校验，字段是否存在交给服务层（需要模型列信息）。 */
 function parsePivotBody(raw: unknown): { spec: PivotSpec } | { error: string } {
@@ -106,11 +113,11 @@ function parsePivotBody(raw: unknown): { spec: PivotSpec } | { error: string } {
 }
 
 export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
-  const repo = dataModelsRepo(deps.db);
-  const columnConfigs = modelColumnConfigsRepo(deps.db);
-  const labels = modelLabelsRepo(deps.db);
-  const connections = connectionsRepo(deps.db);
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   /** 直接从资源文件或 SQL Server 表载入模型（与 Job 的「加载成模型」步骤同一套 config 与校验）。 */
   app.post('/api/models', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
@@ -121,6 +128,10 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     }
     const isAdmin = req.auth!.caps.has('admin');
     const userId = req.auth!.userId;
+    const config = req.env!.config;
+    const modelStore = req.env!.modelStore;
+    const audit = deps.audit(req.env!.environment);
+    const { connections } = makeRepos(req.env!.db);
 
     let cfg: LoadModelConfig;
     if (body.source === 'file') {
@@ -128,7 +139,7 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
       if (!resourcePath) return reply.code(400).send({ error: '资源文件不可用' });
       let abs: string;
       try {
-        abs = resolveResourcePath(deps.config.resourceDir, resourcePath);
+        abs = resolveResourcePath(config.resourceDir, resourcePath);
       } catch {
         return reply.code(400).send({ error: '资源文件不可用' });
       }
@@ -151,8 +162,8 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     }
 
     try {
-      const result = await deps.modelStore.load(cfg, userId);
-      deps.audit.record({
+      const result = await modelStore.load(cfg, userId);
+      audit.record({
         userId: req.auth!.userId,
         action: 'create',
         resource: 'model',
@@ -167,21 +178,24 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     }
   });
 
-  app.get('/api/models', { preHandler: [auth, requireCap('dashboard.view')] }, async () => ({
-    items: repo.list().map((r) => {
-      const overrides = parseColumnTypeConfig(columnConfigs.get(r.name)?.columns ?? null);
-      return {
-        name: r.name,
-        sourceKind: r.source_kind,
-        sourceRef: JSON.parse(r.source_ref) as unknown,
-        ownerId: r.owner_id,
-        loadedAt: r.loaded_at,
-        rowCount: r.row_count,
-        // 列类型配置优先，未配置的列保持 DuckDB 原始类型
-        columns: mergeColumnTypes(JSON.parse(r.columns) as ColumnInfo[], overrides),
-      };
-    }),
-  }));
+  app.get('/api/models', { preHandler: [auth, requireCap('dashboard.view')] }, async (req) => {
+    const { repo, columnConfigs } = makeRepos(req.env!.db);
+    return {
+      items: repo.list().map((r) => {
+        const overrides = parseColumnTypeConfig(columnConfigs.get(r.name)?.columns ?? null);
+        return {
+          name: r.name,
+          sourceKind: r.source_kind,
+          sourceRef: JSON.parse(r.source_ref) as unknown,
+          ownerId: r.owner_id,
+          loadedAt: r.loaded_at,
+          rowCount: r.row_count,
+          // 列类型配置优先，未配置的列保持 DuckDB 原始类型
+          columns: mergeColumnTypes(JSON.parse(r.columns) as ColumnInfo[], overrides),
+        };
+      }),
+    };
+  });
 
   /** 列类型配置：返回原始类型与当前配置（configType 为 null 表示使用原始类型）。 */
   app.get(
@@ -189,6 +203,7 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     { preHandler: [auth, requireCap('job')] },
     async (req, reply) => {
       const { name } = req.params as { name: string };
+      const { repo, columnConfigs } = makeRepos(req.env!.db);
       const row = repo.findByName(name);
       if (!row) return reply.code(404).send({ error: '模型不存在' });
       const overrides = parseColumnTypeConfig(columnConfigs.get(name)?.columns ?? null);
@@ -207,6 +222,8 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     { preHandler: [auth, requireCap('job')] },
     async (req, reply) => {
       const { name } = req.params as { name: string };
+      const { repo, columnConfigs } = makeRepos(req.env!.db);
+      const audit = deps.audit(req.env!.environment);
       const row = repo.findByName(name);
       if (!row) return reply.code(404).send({ error: '模型不存在' });
 
@@ -237,7 +254,7 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
       if (items.length === 0) columnConfigs.remove(name);
       else columnConfigs.save(name, JSON.stringify(items));
 
-      deps.audit.record({
+      audit.record({
         userId: req.auth!.userId,
         action: 'update',
         resource: 'model',
@@ -251,6 +268,7 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
   /** 数据标签：读取该模型的 Markdown 说明（无标签时返回空串）。 */
   app.get('/api/models/:name/label', { preHandler: [auth, requireCap('dashboard.view')] }, async (req, reply) => {
     const { name } = req.params as { name: string };
+    const { repo, labels } = makeRepos(req.env!.db);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     const row = labels.get(name);
     return { name, content: row?.content ?? '', updatedAt: row?.updated_at ?? null };
@@ -259,6 +277,8 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
   /** 数据标签：保存 Markdown 说明；内容为空白时删除标签。 */
   app.put('/api/models/:name/label', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
     const { name } = req.params as { name: string };
+    const { repo, labels } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
 
     const body = (req.body ?? {}) as { content?: unknown };
@@ -271,7 +291,7 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     if (hasLabel) labels.save(name, body.content);
     else labels.remove(name);
 
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'update',
       resource: 'model',
@@ -285,10 +305,11 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     const body = (req.body ?? {}) as { name?: unknown; limit?: unknown };
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) return reply.code(400).send({ error: '缺少模型名' });
+    const { repo } = makeRepos(req.env!.db);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     const limit = typeof body.limit === 'number' ? body.limit : undefined;
     try {
-      return await deps.modelStore.query(name, limit);
+      return await req.env!.modelStore.query(name, limit);
     } catch (err) {
       return reply
         .code(400)
@@ -299,9 +320,10 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
   app.post('/api/models/pivot', { preHandler: [auth, requireCap('dashboard.view')] }, async (req, reply) => {
     const parsed = parsePivotBody(req.body);
     if ('error' in parsed) return reply.code(400).send({ error: parsed.error });
+    const { repo } = makeRepos(req.env!.db);
     if (!repo.findByName(parsed.spec.name)) return reply.code(404).send({ error: '模型不存在' });
     try {
-      return await deps.modelStore.pivot(parsed.spec);
+      return await req.env!.modelStore.pivot(parsed.spec);
     } catch (err) {
       return reply
         .code(400)
@@ -314,11 +336,12 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) return reply.code(400).send({ error: '缺少模型名' });
+    const { repo } = makeRepos(req.env!.db);
     const parsed = parseAggregateSpec(body);
     if ('error' in parsed) return reply.code(400).send({ error: parsed.error });
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     try {
-      return await deps.modelStore.aggregate(name, parsed.spec);
+      return await req.env!.modelStore.aggregate(name, parsed.spec);
     } catch (err) {
       return reply
         .code(400)
@@ -332,10 +355,11 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     if (!name) return reply.code(400).send({ error: '缺少模型名' });
     const field = typeof body.field === 'string' ? body.field.trim() : '';
     if (!field) return reply.code(400).send({ error: '缺少列名' });
+    const { repo } = makeRepos(req.env!.db);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     const limit = typeof body.limit === 'number' ? body.limit : undefined;
     try {
-      return await deps.modelStore.distinctValues(name, field, limit);
+      return await req.env!.modelStore.distinctValues(name, field, limit);
     } catch (err) {
       return reply
         .code(400)
@@ -347,9 +371,10 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     const body = (req.body ?? {}) as { name?: unknown };
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) return reply.code(400).send({ error: '缺少模型名' });
+    const { repo } = makeRepos(req.env!.db);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     try {
-      return await deps.modelStore.stats(name);
+      return await req.env!.modelStore.stats(name);
     } catch (err) {
       return reply
         .code(400)
@@ -363,10 +388,12 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
     const newName = typeof body.newName === 'string' ? body.newName.trim() : '';
     if (!newName) return reply.code(400).send({ error: '缺少新模型名' });
     if (!MODEL_NAME_RE.test(newName)) return reply.code(400).send({ error: '模型名不合法' });
+    const { repo } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
     if (repo.findByName(newName)) return reply.code(409).send({ error: '模型名已存在' });
-    await deps.modelStore.rename(name, newName);
-    deps.audit.record({
+    await req.env!.modelStore.rename(name, newName);
+    audit.record({
       userId: req.auth!.userId,
       action: 'update',
       resource: 'model',
@@ -378,9 +405,11 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
 
   app.delete('/api/models/:name', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
     const { name } = req.params as { name: string };
+    const { repo } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
-    await deps.modelStore.remove(name);
-    deps.audit.record({
+    await req.env!.modelStore.remove(name);
+    audit.record({
       userId: req.auth!.userId,
       action: 'delete',
       resource: 'model',

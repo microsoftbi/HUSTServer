@@ -1,18 +1,17 @@
 import type { FastifyInstance } from 'fastify';
-import type { Database } from 'better-sqlite3';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
+import type { EnvManager } from '../../envManager.js';
 import type { AuditRecorder } from '../audit/repo.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { UsersRepo } from '../users/repo.js';
 import { dashboardsRepo, type DashboardRow } from './repo.js';
 
 export interface DashboardRouteDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
-  audit: AuditRecorder;
+  audit: (env: Environment) => AuditRecorder;
 }
 
 const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
@@ -35,16 +34,21 @@ function toDto(row: DashboardRow, withPayload: boolean) {
 }
 
 export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
-  const repo = dashboardsRepo(deps.db);
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
   const canEdit = (req: Parameters<typeof auth>[0], row: DashboardRow) =>
     req.auth!.caps.has('admin') || row.owner_id === req.auth!.userId;
 
-  app.get('/api/dashboards', { preHandler: [auth, requireCap('dashboard.view')] }, async () => {
+  app.get('/api/dashboards', { preHandler: [auth, requireCap('dashboard.view')] }, async (req) => {
+    const repo = dashboardsRepo(req.env!.db);
     return repo.listAll().map((r) => toDto(r, false));
   });
 
   app.post('/api/dashboards', { preHandler: [auth, requireCap('dashboard.edit')] }, async (req, reply) => {
+    const repo = dashboardsRepo(req.env!.db);
     const body = (req.body ?? {}) as { name?: string; payload?: unknown };
     if (!body.name?.trim()) return reply.code(400).send({ error: '缺少仪表板名称' });
     const payloadErr = validatePayload(body.payload);
@@ -54,7 +58,7 @@ export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps):
       name: body.name.trim(),
       payload: JSON.stringify(body.payload),
     });
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'create',
       resource: 'dashboard',
@@ -65,6 +69,7 @@ export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps):
   });
 
   app.get('/api/dashboards/:id', { preHandler: [auth, requireCap('dashboard.view')] }, async (req, reply) => {
+    const repo = dashboardsRepo(req.env!.db);
     const { id } = req.params as { id: string };
     const row = repo.findById(id);
     if (!row) return reply.code(404).send({ error: '仪表板不存在' });
@@ -72,6 +77,7 @@ export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps):
   });
 
   app.put('/api/dashboards/:id', { preHandler: [auth, requireCap('dashboard.edit')] }, async (req, reply) => {
+    const repo = dashboardsRepo(req.env!.db);
     const { id } = req.params as { id: string };
     const row = repo.findById(id);
     if (!row) return reply.code(404).send({ error: '仪表板不存在' });
@@ -87,7 +93,7 @@ export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps):
       name: body.name?.trim(),
       payload: payloadText,
     });
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'update',
       resource: 'dashboard',
@@ -98,12 +104,13 @@ export function dashboardRoutes(app: FastifyInstance, deps: DashboardRouteDeps):
   });
 
   app.delete('/api/dashboards/:id', { preHandler: [auth, requireCap('dashboard.edit')] }, async (req, reply) => {
+    const repo = dashboardsRepo(req.env!.db);
     const { id } = req.params as { id: string };
     const row = repo.findById(id);
     if (!row) return reply.code(404).send({ error: '仪表板不存在' });
     if (!canEdit(req, row)) return reply.code(403).send({ error: '无权编辑该仪表板' });
     repo.remove(id);
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'delete',
       resource: 'dashboard',

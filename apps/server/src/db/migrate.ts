@@ -12,10 +12,11 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
-  token      TEXT PRIMARY KEY,
-  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  token       TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  environment TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS workflows (
@@ -368,7 +369,7 @@ export function migrateJobGraph(db: Database): void {
 }
 
 export function migrate(db: Database): void {
-  db.pragma('journal_mode = WAL');
+  db.pragma('journal_mode = DELETE');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
   backfillUserRoles(db);

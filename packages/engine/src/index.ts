@@ -1,4 +1,5 @@
 export * from './types.js';
+export { setAppDataDir, ensureDirs } from './config.js';
 export {
   createRun,
   getRun,

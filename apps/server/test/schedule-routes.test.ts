@@ -1,41 +1,29 @@
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword } from '../src/modules/auth/password.js';
 import type { Recorder } from '../src/modules/runs/recorder.js';
 import type { RunService } from '../src/modules/runs/service.js';
 import type { Scheduler } from '../src/modules/schedules/scheduler.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
-
-const dataDir = mkdtempSync(join(tmpdir(), 'hs-sched-routes-'));
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: dataDir,
-});
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
-let db: Database.Database;
 let adminCookie: string;
 let aliceCookie: string;
 let bobCookie: string;
 let workflowId: string;
+let env: ReturnType<typeof createTestEnv>;
 const sync = vi.fn();
 
 async function login(username: string, password: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  const db = env.db;
   await usersRepo(db).create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
   await usersRepo(db).create({ username: 'bob', passwordHash: await hashPassword('bob12345'), roles: ['workflow_author'] });
@@ -45,8 +33,8 @@ beforeEach(async () => {
   const scheduler = { sync } as unknown as Scheduler;
 
   app = await buildServer({
-    db,
-    config: cfg,
+    envManager: env.envManager,
+    config: env.config,
     logger: false,
     overrides: { recorder, runService, scheduler },
   });
@@ -63,6 +51,10 @@ beforeEach(async () => {
     payload: { workflow: { id: 'w', name: '样例', createdAt: 0, updatedAt: 0, nodes: [], edges: [] }, mappings: [] },
   });
   workflowId = created.json().id;
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('schedule routes', () => {

@@ -1,28 +1,22 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { decryptConfig } from '../src/modules/connections/crypto.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { workflowConnectionsRepo } from '../src/modules/workflows/repo.js';
-
-const dataDir = mkdtempSync(join(tmpdir(), 'hs-wf-'));
-const cfg = loadConfig({ SESSION_SECRET: 'x'.repeat(32), ENCRYPTION_KEY: 'a'.repeat(64), HUSTSERVER_DATA_DIR: dataDir });
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let db: Database.Database;
 let aliceCookie: string;
 let bobCookie: string;
 let adminCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(u: string, p: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: u, password: p, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
@@ -63,16 +57,20 @@ const sqlWithN5Json = JSON.stringify({
 });
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   await usersRepo(db).create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
   await usersRepo(db).create({ username: 'bob', passwordHash: await hashPassword('bob12345'), roles: ['workflow_author'] });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   adminCookie = await login('admin', 'admin123');
   aliceCookie = await login('alice', 'alice123');
   bobCookie = await login('bob', 'bob12345');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 async function createWorkflow(cookie: string): Promise<string> {
@@ -177,7 +175,7 @@ describe('workflow routes', () => {
     expect(s1.config?.password).toBe('******');
 
     const row = workflowConnectionsRepo(db).findByNode(id, 's1')!;
-    expect((decryptConfig(row.config_encrypted, cfg.encryptionKey) as { password: string }).password).toBe('secret');
+    expect((decryptConfig(row.config_encrypted, env.config.encryptionKey) as { password: string }).password).toBe('secret');
 
     const detail = await app.inject({ method: 'GET', url: `/api/workflows/${id}`, headers: { cookie: aliceCookie } });
     expect(JSON.stringify(detail.json())).not.toContain('secret');
@@ -192,7 +190,7 @@ describe('workflow routes', () => {
     expect(put.json().config.password).toBe('******');
 
     const row = workflowConnectionsRepo(db).findByNode(id, 's1')!;
-    const plain = decryptConfig(row.config_encrypted, cfg.encryptionKey) as { server: string; password: string };
+    const plain = decryptConfig(row.config_encrypted, env.config.encryptionKey) as { server: string; password: string };
     expect(plain.server).toBe('db.new');
     expect(plain.password).toBe('secret');
   });
@@ -280,9 +278,9 @@ describe('workflow routes', () => {
     expect(res.statusCode).toBe(200);
 
     const s1 = workflowConnectionsRepo(db).findByNode(id, 's1')!;
-    expect((decryptConfig(s1.config_encrypted, cfg.encryptionKey) as { password: string }).password).toBe('secret');
+    expect((decryptConfig(s1.config_encrypted, env.config.encryptionKey) as { password: string }).password).toBe('secret');
     const s2 = workflowConnectionsRepo(db).findByNode(id, 's2')!;
-    expect((decryptConfig(s2.config_encrypted, cfg.encryptionKey) as { password: string }).password).toBe('secret2');
+    expect((decryptConfig(s2.config_encrypted, env.config.encryptionKey) as { password: string }).password).toBe('secret2');
   });
 
   it('PUT 保存对账清理：不在本次 payload 中的 SQL 节点连接行被删除', async () => {

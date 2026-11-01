@@ -1,53 +1,45 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { createModelStore, type ModelStore } from '../src/modules/models/service.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let store: ModelStore;
 let authorCookie: string;
 let wfCookie: string;
 let viewerCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string): Promise<string> {
   const res = await app.inject({
     method: 'POST', url: '/api/auth/login',
-    payload: { username, password: 'pw123456' },
+    payload: { username, password: 'pw123456', environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-models-route-data-'));
   const resourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-models-route-res-'));
   fs.writeFileSync(path.join(resourceDir, 'sales.csv'), 'id,amount\n1,10\n2,20\n3,30\n', 'utf-8');
 
-  const db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv({ HUSTSERVER_RESOURCE_DIR: resourceDir });
+  const db = env.db;
   const users = usersRepo(db);
   const passwordHash = await hashPassword('pw123456');
   await users.create({ username: 'author', passwordHash, roles: ['dashboard_author'] });
   await users.create({ username: 'wf', passwordHash, roles: ['workflow_author'] });
   await users.create({ username: 'viewer', passwordHash, roles: ['dashboard_viewer'] });
 
-  const cfg = loadConfig({
-    SESSION_SECRET: 'x'.repeat(32),
-    ENCRYPTION_KEY: 'a'.repeat(64),
-    HUSTSERVER_DATA_DIR: dataDir,
-    HUSTSERVER_RESOURCE_DIR: resourceDir,
-  });
-  store = createModelStore({ db, config: cfg });
+  store = createModelStore({ db, config: env.config });
   await store.load({ source: 'file', modelName: 'sales_model', resourcePath: 'sales.csv' }, null);
 
-  app = await buildServer({ db, config: cfg, logger: false, overrides: { modelStore: store } });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false, overrides: { modelStore: store } });
   await app.ready();
   authorCookie = await login('author');
   wfCookie = await login('wf');
@@ -56,6 +48,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   store.close();
+  env.cleanup();
 });
 
 describe('GET /api/models', () => {

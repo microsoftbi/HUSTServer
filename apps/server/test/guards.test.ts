@@ -1,37 +1,31 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { sessionsRepo } from '../src/modules/auth/sessions.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { requireAuth, requireCap } from '../src/plugins/guards.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 const PASSWORD = 'pw12345678';
 
 let app: FastifyInstance;
 let db: Database.Database;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
-    payload: { username, password: PASSWORD },
+    payload: { username, password: PASSWORD, environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   const users = usersRepo(db);
   const hash = await hashPassword(PASSWORD);
   users.create({ username: 'admin', passwordHash: hash, roles: ['admin'] });
@@ -39,12 +33,20 @@ beforeEach(async () => {
   users.create({ username: 'dashAuthor', passwordHash: hash, roles: ['dashboard_author'] });
   users.create({ username: 'viewer', passwordHash: hash, roles: ['dashboard_viewer'] });
 
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   // 探针路由：以真实守卫链（requireAuth + requireCap）挂载一个需 workflow 能力的端点，
   // 用于端到端验证 requireCap 的 403 文案（业务路由的 requireCap 落地属 Task 5）。
-  const auth = requireAuth({ users: usersRepo(db), sessions: sessionsRepo(db) });
+  const auth = requireAuth({
+    users: () => usersRepo(db),
+    sessions: sessionsRepo(env.envManager.getSessionsDb()),
+    getEnv: (e) => env.envManager.getEnvContext(e),
+  });
   app.put('/__test__/cap-workflow', { preHandler: [auth, requireCap('workflow')] }, async () => ({ ok: true }));
   await app.ready();
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('能力守卫 requireCap', () => {
@@ -71,7 +73,7 @@ describe('能力守卫 requireCap', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { username: 'wf', password: PASSWORD },
+      payload: { username: 'wf', password: PASSWORD, environment: 'DEV' },
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().roles).toEqual(['workflow_author']);

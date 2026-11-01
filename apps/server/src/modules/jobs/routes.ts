@@ -1,7 +1,7 @@
 import type { Database } from 'better-sqlite3';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { nanoid } from 'nanoid';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { AuditRecorder } from '../audit/repo.js';
@@ -15,17 +15,15 @@ import {
   jobRunsRepo, jobStepRunsRepo, jobsRepo,
   type JobEdgeInput, type JobNodeInput, type JobNodeMode, type JobRow,
 } from './repo.js';
-import type { JobService } from './service.js';
 import { buildJobFile, parseJobFile } from './transfer.js';
+import type { EnvManager } from '../../envManager.js';
 
 export interface JobRoutesDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
-  jobService: JobService;
   resync: () => void;
-  audit: AuditRecorder;
+  audit: (env: Environment) => AuditRecorder;
 }
 
 interface NodeBody extends NodeConfigInput {
@@ -80,14 +78,22 @@ const NODE_KEY_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_NODES = 200;
 const MAX_EDGES = 400;
 
+function makeRepos(db: Database) {
+  return {
+    jobs: jobsRepo(db),
+    jobRuns: jobRunsRepo(db),
+    stepRuns: jobStepRunsRepo(db),
+    workflows: workflowsRepo(db),
+    connections: connectionsRepo(db),
+  };
+}
+
 export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
-  const jobs = jobsRepo(deps.db);
-  const jobRuns = jobRunsRepo(deps.db);
-  const stepRuns = jobStepRunsRepo(deps.db);
-  const workflows = workflowsRepo(deps.db);
-  const connections = connectionsRepo(deps.db);
-  const guard = requireAuth({ users: deps.users, sessions: deps.sessions });
-  const defaultTimezone = deps.config.tz;
+  const guard = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   const canAccess = (ownerId: string, isAdmin: boolean, userId: string): boolean =>
     isAdmin || ownerId === userId;
@@ -98,7 +104,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
     job.enabled && job.cron_expr ? nextRunAt(job.cron_expr, job.timezone) : null;
 
   /** 按归属校验 Job；不通过时已发送响应并返回 null。 */
-  function loadJob(id: string, isAdmin: boolean, userId: string, reply: FastifyReply): JobRow | null {
+  function loadJob(jobs: ReturnType<typeof makeRepos>['jobs'], id: string, isAdmin: boolean, userId: string, reply: FastifyReply): JobRow | null {
     const job = jobs.findById(id);
     if (!job) {
       reply.code(404).send({ error: 'Job 不存在' });
@@ -112,7 +118,14 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
   }
 
   /** 解析并校验请求体；失败时已发送响应并返回 null。 */
-  function parseBody(raw: JobBody, isAdmin: boolean, userId: string, reply: FastifyReply): ParsedBody | null {
+  function parseBody(
+    raw: JobBody,
+    isAdmin: boolean,
+    userId: string,
+    reply: FastifyReply,
+    ctx: { connections: ReturnType<typeof makeRepos>['connections']; workflows: ReturnType<typeof makeRepos>['workflows']; resourceDir: string; defaultTimezone: string },
+  ): ParsedBody | null {
+    const { connections, workflows, resourceDir, defaultTimezone } = ctx;
     const name = asString(raw.name);
     if (!name) {
       reply.code(400).send({ error: 'name 不能为空' });
@@ -152,7 +165,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
         return null;
       }
       const parsed = parseNodeConfig(type, item, {
-        resourceDir: deps.config.resourceDir,
+        resourceDir,
         isAdmin,
         userId,
         connections,
@@ -293,7 +306,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
     };
   }
 
-  function toDetail(job: JobRow) {
+  function toDetail(jobs: ReturnType<typeof makeRepos>['jobs'], job: JobRow) {
     return {
       ...job,
       nextRunAt: nextRun(job),
@@ -320,6 +333,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.get('/api/jobs', { preHandler: [guard, requireCap('job')] }, async (req) => {
     const { userId } = req.auth!;
+    const { jobs, jobRuns } = makeRepos(req.env!.db);
     const rows = req.auth!.caps.has('admin') ? jobs.listAll() : jobs.listForOwner(userId);
     const items = rows.map((job) => {
       const lastRun = jobRuns.listByJob(job.id, { limit: 1, offset: 0 })[0] ?? null;
@@ -343,7 +357,14 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
   });
 
   app.post('/api/jobs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
-    const parsed = parseBody((req.body ?? {}) as JobBody, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs, connections, workflows } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
+    const parsed = parseBody((req.body ?? {}) as JobBody, req.auth!.caps.has('admin'), req.auth!.userId, reply, {
+      connections,
+      workflows,
+      resourceDir: req.env!.config.resourceDir,
+      defaultTimezone: req.env!.config.tz,
+    });
     if (!parsed) return reply;
     const job = jobs.create({
       ownerId: req.auth!.userId, name: parsed.name, description: parsed.description,
@@ -352,22 +373,24 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
       nodes: parsed.nodes, edges: parsed.edges,
     });
     deps.resync();
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'create',
       resource: 'job',
       resourceName: job.name,
       description: `创建了 Job「${job.name}」`,
     });
-    return reply.code(201).send(toDetail(job));
+    return reply.code(201).send(toDetail(jobs, job));
   });
 
   /** 导出 Job 配置为 JSON 内容（前端另存为文件） */
   app.get('/api/jobs/:id/export', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs, connections, workflows } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'other',
       resource: 'job',
@@ -381,6 +404,8 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
   app.post('/api/jobs/import', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const isAdmin = req.auth!.caps.has('admin');
     const userId = req.auth!.userId;
+    const { jobs, connections, workflows } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     const existing = isAdmin ? jobs.listAll() : jobs.listForOwner(userId);
     const parsed = parseJobFile(req.body, {
       connections,
@@ -388,7 +413,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
       isAdmin,
       userId,
       takenNames: new Set(existing.map((j) => j.name)),
-      defaultTimezone,
+      defaultTimezone: req.env!.config.tz,
     });
     if (!parsed.ok) return reply.code(400).send({ error: parsed.error });
     const job = jobs.create({
@@ -403,7 +428,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
       edges: parsed.data.edges,
     });
     deps.resync();
-    deps.audit.record({
+    audit.record({
       userId,
       action: 'create',
       resource: 'job',
@@ -415,16 +440,24 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.get('/api/jobs/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs } = makeRepos(req.env!.db);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
-    return toDetail(job);
+    return toDetail(jobs, job);
   });
 
   app.put('/api/jobs/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs, connections, workflows } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
-    const parsed = parseBody((req.body ?? {}) as JobBody, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const parsed = parseBody((req.body ?? {}) as JobBody, req.auth!.caps.has('admin'), req.auth!.userId, reply, {
+      connections,
+      workflows,
+      resourceDir: req.env!.config.resourceDir,
+      defaultTimezone: req.env!.config.tz,
+    });
     if (!parsed) return reply;
     const updated = jobs.update(id, {
       name: parsed.name, description: parsed.description,
@@ -433,23 +466,25 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
       nodes: parsed.nodes, edges: parsed.edges,
     })!;
     deps.resync();
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'update',
       resource: 'job',
       resourceName: updated.name,
       description: `修改了 Job「${updated.name}」`,
     });
-    return toDetail(updated);
+    return toDetail(jobs, updated);
   });
 
   app.delete('/api/jobs/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
     jobs.remove(id);
     deps.resync();
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'delete',
       resource: 'job',
@@ -461,11 +496,13 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.post('/api/jobs/:id/runs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
     try {
-      const jobRun = deps.jobService.trigger(id, { triggerType: 'manual', triggeredBy: req.auth!.userId });
-      deps.audit.record({
+      const jobRun = req.env!.jobService.trigger(id, { triggerType: 'manual', triggeredBy: req.auth!.userId });
+      audit.record({
         userId: req.auth!.userId,
         action: 'other',
         resource: 'job',
@@ -480,7 +517,8 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.get('/api/jobs/:id/runs', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const job = loadJob(id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
+    const { jobs, jobRuns } = makeRepos(req.env!.db);
+    const job = loadJob(jobs, id, req.auth!.caps.has('admin'), req.auth!.userId, reply);
     if (!job) return reply;
     const q = req.query as { limit?: string; offset?: string };
     const limit = Math.min(Math.max(Number(q.limit ?? 20) || 20, 1), 100);
@@ -494,6 +532,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
     const limit = Math.min(Math.max(Number(q.limit ?? 50) || 50, 1), 200);
     const offset = Math.max(Number(q.offset ?? 0) || 0, 0);
     const ownerId = req.auth!.caps.has('admin') ? null : req.auth!.userId;
+    const { jobRuns } = makeRepos(req.env!.db);
     return {
       total: jobRuns.countRecent(ownerId),
       items: jobRuns.listRecent({ ownerId, limit, offset }),
@@ -502,6 +541,7 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.get('/api/job-runs/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const { jobs, jobRuns, stepRuns } = makeRepos(req.env!.db);
     const jobRun = jobRuns.findById(id);
     if (!jobRun) return reply.code(404).send({ error: 'Job 运行不存在' });
     const job = jobs.findById(jobRun.job_id);
@@ -517,16 +557,18 @@ export function jobRoutes(app: FastifyInstance, deps: JobRoutesDeps): void {
 
   app.post('/api/job-runs/:id/cancel', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const { jobs, jobRuns } = makeRepos(req.env!.db);
+    const audit = deps.audit(req.env!.environment);
     const jobRun = jobRuns.findById(id);
     if (!jobRun) return reply.code(404).send({ error: 'Job 运行不存在' });
     const job = jobs.findById(jobRun.job_id);
     if (!job || !canAccess(job.owner_id, req.auth!.caps.has('admin'), req.auth!.userId)) {
       return reply.code(403).send({ error: '无权访问' });
     }
-    if (!deps.jobService.cancel(id)) {
+    if (!req.env!.jobService.cancel(id)) {
       return reply.code(409).send({ error: '当前运行不可取消', code: 'JOB_RUN_NOT_CANCELABLE' });
     }
-    deps.audit.record({
+    audit.record({
       userId: req.auth!.userId,
       action: 'other',
       resource: 'job',

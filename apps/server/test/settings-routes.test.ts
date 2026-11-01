@@ -1,38 +1,36 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { settingsRepo } from '../src/modules/settings/repo.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let db: Database.Database;
 let adminCookie: string;
 let userCookie: string;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string, password: string): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password, environment: 'DEV' } });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   await usersRepo(db).create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   await usersRepo(db).create({ username: 'alice', passwordHash: await hashPassword('alice123'), roles: ['workflow_author'] });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   adminCookie = await login('admin', 'admin123');
   userCookie = await login('alice', 'alice123');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('admin settings routes', () => {
@@ -50,9 +48,9 @@ describe('admin settings routes', () => {
     const res = await app.inject({ method: 'GET', url: '/api/admin/settings', headers: { cookie: adminCookie } });
     expect(res.statusCode).toBe(200);
     const body = res.json() as Record<string, unknown>;
-    expect(body.maxConcurrentRuns).toBe(cfg.maxConcurrentRuns);
-    expect(body.logRetentionDays).toBe(cfg.logRetentionDays);
-    expect(body.tz).toBe(cfg.tz);
+    expect(body.maxConcurrentRuns).toBe(env.config.maxConcurrentRuns);
+    expect(body.logRetentionDays).toBe(env.config.logRetentionDays);
+    expect(body.tz).toBe(env.config.tz);
     expect(Array.isArray(body.sharedDirs)).toBe(true);
   });
 

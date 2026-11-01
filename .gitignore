@@ -10,3 +10,14 @@ coverage/
 .superpowers/
 apps/desktop/build/
 apps/desktop/release/
+# local test artifacts & cookies
+test-results/
+apps/server/uat_cookies.txt
+*.cookies.txt
+# duckdb runtime databases (analogous to *.sqlite)
+*.duckdb
+*.duckdb.wal
+# UAT runtime test outputs
+TEST/UAT/automation/.runtime/data/outputs/
+TEST/UAT/automation/artifacts/results.json
+TEST/UAT/automation/artifacts/test-output/

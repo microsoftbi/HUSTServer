@@ -1,16 +1,12 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { migrate } from '../src/db/migrate.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { createModelStore, type ModelStore } from '../src/modules/models/service.js';
 import { usersRepo } from '../src/modules/users/repo.js';
 import { buildServer } from '../src/server.js';
+import { createTestEnv } from './helper.js';
 
 let app: FastifyInstance;
 let db: Database.Database;
@@ -18,6 +14,7 @@ let store: ModelStore;
 let adminCookie: string;
 let viewerCookie: string;
 let adminId: string;
+let env: ReturnType<typeof createTestEnv>;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -36,7 +33,7 @@ function dateKey(ms: number): string {
 async function login(username: string): Promise<string> {
   const res = await app.inject({
     method: 'POST', url: '/api/auth/login',
-    payload: { username, password: 'pw123456' },
+    payload: { username, password: 'pw123456', environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
@@ -91,22 +88,16 @@ function insertRow(table: string, createdAt: number): void {
 }
 
 beforeEach(async () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-overview-data-'));
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   const users = usersRepo(db);
   const passwordHash = await hashPassword('pw123456');
   const admin = await users.create({ username: 'admin1', passwordHash, roles: ['admin'] });
   adminId = admin.id;
   await users.create({ username: 'viewer', passwordHash, roles: ['dashboard_viewer'] });
 
-  const cfg = loadConfig({
-    SESSION_SECRET: 'x'.repeat(32),
-    ENCRYPTION_KEY: 'a'.repeat(64),
-    HUSTSERVER_DATA_DIR: dataDir,
-  });
-  store = createModelStore({ db, config: cfg });
-  app = await buildServer({ db, config: cfg, logger: false, overrides: { modelStore: store } });
+  store = createModelStore({ db, config: env.config });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false, overrides: { modelStore: store } });
   await app.ready();
   adminCookie = await login('admin1');
   viewerCookie = await login('viewer');
@@ -114,6 +105,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   store.close();
+  env.cleanup();
 });
 
 async function overview(query = '', cookie = adminCookie) {

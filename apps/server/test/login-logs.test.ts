@@ -1,17 +1,10 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
-
-const cfg = loadConfig({
-  SESSION_SECRET: 'x'.repeat(32),
-  ENCRYPTION_KEY: 'a'.repeat(64),
-  HUSTSERVER_DATA_DIR: '/tmp/hustserver-test',
-});
+import { createTestEnv } from './helper.js';
 
 interface LogDto {
   id: string;
@@ -27,13 +20,14 @@ let db: Database.Database;
 let adminCookie: string;
 let userCookie: string;
 let aliceId: string;
+let env: ReturnType<typeof createTestEnv>;
 
 /** 登录并返回会话 cookie；失败登录没有 cookie，返回空串 */
 async function login(username: string, password: string, userAgent?: string): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
-    payload: { username, password },
+    payload: { username, password, environment: 'DEV' },
     headers: userAgent ? { 'user-agent': userAgent } : {},
   });
   const cookie = res.headers['set-cookie'];
@@ -51,8 +45,8 @@ async function fetchLogs(userId: string, query = ''): Promise<{ statusCode: numb
 }
 
 beforeEach(async () => {
-  db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv();
+  db = env.db;
   const users = usersRepo(db);
   await users.create({ username: 'admin', passwordHash: await hashPassword('admin123'), roles: ['admin'] });
   const alice = await users.create({
@@ -61,10 +55,14 @@ beforeEach(async () => {
     roles: ['workflow_author'],
   });
   aliceId = alice.id;
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
   adminCookie = await login('admin', 'admin123');
   userCookie = await login('alice', 'alice123', 'Mozilla/5.0 (Test)');
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('登录日志写入', () => {

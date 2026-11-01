@@ -12,6 +12,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [environment, setEnvironment] = useState<'DEV' | 'UAT' | 'PRD'>('DEV');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,7 +23,7 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(username, password);
+      await login(username, password, environment);
       navigate('/workflows', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -62,6 +63,17 @@ export function LoginPage() {
                 autoComplete="current-password"
                 required
               />
+            </Field>
+            <Field label="运行环境">
+              <select
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value as 'DEV' | 'UAT' | 'PRD')}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="DEV">DEV - 开发环境</option>
+                <option value="UAT">UAT - 测试环境</option>
+                <option value="PRD">PRD - 生产环境</option>
+              </select>
             </Field>
             {error && <ErrorNote>{error}</ErrorNote>}
             <Button type="submit" className="w-full" disabled={submitting}>

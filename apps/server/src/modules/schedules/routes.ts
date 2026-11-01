@@ -1,6 +1,6 @@
-import type { Database } from 'better-sqlite3';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { AppConfig } from '../../config.js';
+import type { Environment } from '../../config.js';
+import type { EnvManager } from '../../envManager.js';
 import { requireAuth, requireCap } from '../../plugins/guards.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import type { UsersRepo } from '../users/repo.js';
@@ -9,9 +9,8 @@ import { CronFormatError, isFreqType, nextRunAt, presetToCron, validateCron } fr
 import { schedulesRepo } from './repo.js';
 
 export interface ScheduleRoutesDeps {
-  db: Database;
-  config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
   resync: () => void;
 }
@@ -27,10 +26,11 @@ interface ScheduleBody {
 }
 
 export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): void {
-  const schedules = schedulesRepo(deps.db);
-  const workflows = workflowsRepo(deps.db);
-  const guard = requireAuth({ users: deps.users, sessions: deps.sessions });
-  const defaultTimezone = deps.config.tz;
+  const guard = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   const canAccess = (ownerId: string, isAdmin: boolean, userId: string): boolean =>
     isAdmin || ownerId === userId;
@@ -41,7 +41,13 @@ export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): 
   const runAt = (cronExpr: string, timezone: string): number | null => nextRunAt(cronExpr, timezone);
 
   /** 按工作流校验归属；不通过时已发送响应并返回 false。 */
-  function loadWorkflow(workflowId: string, isAdmin: boolean, userId: string, reply: FastifyReply): boolean {
+  function loadWorkflow(
+    workflows: ReturnType<typeof workflowsRepo>,
+    workflowId: string,
+    isAdmin: boolean,
+    userId: string,
+    reply: FastifyReply,
+  ): boolean {
     const wf = workflows.findById(workflowId);
     if (!wf) {
       reply.code(404).send({ error: '工作流不存在' });
@@ -55,8 +61,11 @@ export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): 
   }
 
   app.get('/api/workflows/:id/schedules', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
+    const db = req.env!.db;
+    const schedules = schedulesRepo(db);
+    const workflows = workflowsRepo(db);
     const { id } = req.params as { id: string };
-    if (!loadWorkflow(id, req.auth!.caps.has('admin'), req.auth!.userId, reply)) return reply;
+    if (!loadWorkflow(workflows, id, req.auth!.caps.has('admin'), req.auth!.userId, reply)) return reply;
     const items = schedules.listByWorkflow(id).map((row) => ({
       ...row,
       nextRunAt: row.enabled ? runAt(row.cron_expr, row.timezone) : null,
@@ -65,13 +74,16 @@ export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): 
   });
 
   app.post('/api/workflows/:id/schedules', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
+    const db = req.env!.db;
+    const schedules = schedulesRepo(db);
+    const workflows = workflowsRepo(db);
     const { id } = req.params as { id: string };
-    if (!loadWorkflow(id, req.auth!.caps.has('admin'), req.auth!.userId, reply)) return reply;
+    if (!loadWorkflow(workflows, id, req.auth!.caps.has('admin'), req.auth!.userId, reply)) return reply;
 
     const body = (req.body ?? {}) as ScheduleBody;
     const freqType = isFreqType(body.freqType) ? body.freqType : null;
     if (!freqType) return reply.code(400).send({ error: 'freqType 无效' });
-    const timezone = asString(body.timezone) ?? defaultTimezone;
+    const timezone = asString(body.timezone) ?? req.env!.config.tz;
 
     let cronExpr: string;
     try {
@@ -102,6 +114,9 @@ export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): 
   });
 
   app.put('/api/schedules/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
+    const db = req.env!.db;
+    const schedules = schedulesRepo(db);
+    const workflows = workflowsRepo(db);
     const { id } = req.params as { id: string };
     const cur = schedules.findById(id);
     if (!cur) return reply.code(404).send({ error: '调度不存在' });
@@ -150,6 +165,9 @@ export function scheduleRoutes(app: FastifyInstance, deps: ScheduleRoutesDeps): 
   });
 
   app.delete('/api/schedules/:id', { preHandler: [guard, requireCap('job')] }, async (req, reply) => {
+    const db = req.env!.db;
+    const schedules = schedulesRepo(db);
+    const workflows = workflowsRepo(db);
     const { id } = req.params as { id: string };
     const cur = schedules.findById(id);
     if (!cur) return reply.code(404).send({ error: '调度不存在' });

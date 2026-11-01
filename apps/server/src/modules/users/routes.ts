@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAdmin, requireAuth } from '../../plugins/guards.js';
+import type { Environment } from '../../config.js';
+import type { EnvManager } from '../../envManager.js';
 import type { AuditRecorder } from '../audit/repo.js';
 import type { LoginLogsRepo } from '../auth/loginLogs.js';
 import { hashPassword } from '../auth/password.js';
@@ -27,20 +29,27 @@ function isStatus(v: unknown): v is UserStatus {
 }
 
 export interface UserAdminDeps {
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
-  loginLogs: LoginLogsRepo;
-  audit: AuditRecorder;
+  loginLogs: (env: Environment) => LoginLogsRepo;
+  audit: (env: Environment) => AuditRecorder;
 }
 
 export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
-  app.get('/api/admin/users', { preHandler: [auth, requireAdmin] }, async () =>
-    deps.users.list().map((u) => publicUser(u, deps.users.rolesOf(u.id))),
-  );
+  app.get('/api/admin/users', { preHandler: [auth, requireAdmin] }, async (req) => {
+    const users = deps.users(req.env!.environment);
+    return users.list().map((u) => publicUser(u, users.rolesOf(u.id)));
+  });
 
   app.post('/api/admin/users', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const users = deps.users(req.env!.environment);
     const { username, password, roles: rawRoles } = (req.body ?? {}) as {
       username?: string;
       password?: string;
@@ -54,9 +63,9 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
     }
     const roles = parseRoles(rawRoles);
     if (!roles) return reply.code(400).send({ error: 'roles 必须为非空且合法的角色数组' });
-    if (deps.users.findByUsername(username)) return reply.code(409).send({ error: '用户名已存在' });
-    const created = deps.users.create({ username, passwordHash: await hashPassword(password), roles });
-    deps.audit.record({
+    if (users.findByUsername(username)) return reply.code(409).send({ error: '用户名已存在' });
+    const created = users.create({ username, passwordHash: await hashPassword(password), roles });
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'create',
       resource: 'user',
@@ -67,6 +76,7 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
   });
 
   app.get('/api/admin/users/:id/login-logs', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const users = deps.users(req.env!.environment);
     const { id } = req.params as { id: string };
     const { limit: rawLimit } = req.query as { limit?: string };
     let limit = DEFAULT_LOG_LIMIT;
@@ -77,9 +87,9 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
       }
       limit = parsed;
     }
-    if (!deps.users.findById(id)) return reply.code(404).send({ error: '用户不存在' });
+    if (!users.findById(id)) return reply.code(404).send({ error: '用户不存在' });
     return {
-      logs: deps.loginLogs.listByUser(id, limit).map((l) => ({
+      logs: deps.loginLogs(req.env!.environment).listByUser(id, limit).map((l) => ({
         id: l.id,
         success: l.success === 1,
         reason: l.reason,
@@ -91,6 +101,7 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
   });
 
   app.put('/api/admin/users/:id', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const users = deps.users(req.env!.environment);
     const { id } = req.params as { id: string };
     const { roles: rawRoles, status } = (req.body ?? {}) as { roles?: unknown; status?: unknown };
     let roles: Role[] | undefined;
@@ -103,29 +114,30 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
     if (id === req.auth!.userId && status === 'disabled') {
       return reply.code(400).send({ error: '不能禁用当前登录账号' });
     }
-    const updated = deps.users.update(id, { roles, status: status as UserStatus | undefined });
+    const updated = users.update(id, { roles, status: status as UserStatus | undefined });
     if (!updated) return reply.code(404).send({ error: '用户不存在' });
     if (status === 'disabled') deps.sessions.removeByUser(id);
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'update',
       resource: 'user',
       resourceName: updated.username,
       description: `修改了用户「${updated.username}」`,
     });
-    return publicUser(updated, deps.users.rolesOf(id));
+    return publicUser(updated, users.rolesOf(id));
   });
 
   app.post('/api/admin/users/:id/reset-password', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const users = deps.users(req.env!.environment);
     const { id } = req.params as { id: string };
     const { password } = (req.body ?? {}) as { password?: string };
     if (!password || password.length < MIN_PASSWORD_LEN) {
       return reply.code(400).send({ error: `密码至少 ${MIN_PASSWORD_LEN} 位` });
     }
-    const updated = deps.users.update(id, { passwordHash: await hashPassword(password) });
+    const updated = users.update(id, { passwordHash: await hashPassword(password) });
     if (!updated) return reply.code(404).send({ error: '用户不存在' });
     deps.sessions.removeByUser(id);
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'other',
       resource: 'user',
@@ -136,12 +148,13 @@ export function userAdminRoutes(app: FastifyInstance, deps: UserAdminDeps): void
   });
 
   app.delete('/api/admin/users/:id', { preHandler: [auth, requireAdmin] }, async (req, reply) => {
+    const users = deps.users(req.env!.environment);
     const { id } = req.params as { id: string };
     if (id === req.auth!.userId) return reply.code(400).send({ error: '不能删除当前登录账号' });
-    const existing = deps.users.findById(id);
-    const removed = deps.users.remove(id);
+    const existing = users.findById(id);
+    const removed = users.remove(id);
     if (!removed) return reply.code(404).send({ error: '用户不存在' });
-    deps.audit.record({
+    deps.audit(req.env!.environment).record({
       userId: req.auth!.userId,
       action: 'delete',
       resource: 'user',

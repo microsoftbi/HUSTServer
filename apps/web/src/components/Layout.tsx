@@ -26,6 +26,12 @@ import { Button } from './ui/button.js';
 
 const COLLAPSED_KEY = 'hustserver.sidebar.collapsed';
 
+const ENV_STYLES: Record<string, string> = {
+  DEV: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  UAT: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  PRD: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+};
+
 function NavItem({
   to,
   icon: Icon,
@@ -139,7 +145,16 @@ export function Layout() {
         <div className="shrink-0 border-t border-border p-2">
           {!collapsed && (
             <div className="mb-2 px-1">
-              <div className="truncate text-sm font-medium">{user?.username}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-medium">{user?.username}</span>
+                {user?.environment && (
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${ENV_STYLES[user.environment] ?? ''}`}
+                  >
+                    {user.environment}
+                  </span>
+                )}
+              </div>
               {roleLabels ? (
                 <div className="mt-1">
                   <Badge tone="neutral">{roleLabels}</Badge>

@@ -1,7 +1,9 @@
 import {
   cancelRun as cancelEngineRun,
   createRun,
+  ensureDirs as ensureEngineDirs,
   executeWorkflow,
+  setAppDataDir,
   type ModelWriteHook,
   type Workflow,
   type WorkflowEdge,
@@ -75,8 +77,11 @@ export class RunCanceledError extends Error {
 }
 
 /** 默认执行器：走 vendored 引擎（createRun + executeWorkflow）。 */
-function makeDefaultExecutor(writeModel?: ModelWriteHook): RunExecutor {
+function makeDefaultExecutor(config: AppConfig, writeModel?: ModelWriteHook): RunExecutor {
   return async ({ workflow, onEngineRunId, targetNodeId, freezeToken, reuseToken }) => {
+    // 切换引擎全局数据目录到当前环境，确保输入/输出/spill 路径正确。
+    setAppDataDir(config.dataDir);
+    ensureEngineDirs();
     const ctx = await createRun(
       workflow,
       targetNodeId,
@@ -128,7 +133,7 @@ export function createRunService(deps: RunServiceDeps): RunService {
   const mappings = pathMappingsRepo(db);
   const connections = connectionsRepo(db);
   const workflowConnections = workflowConnectionsRepo(db);
-  const executor = deps.executor ?? makeDefaultExecutor(deps.writeModel);
+  const executor = deps.executor ?? makeDefaultExecutor(config, deps.writeModel);
   const sem = createSemaphore(deps.concurrency ?? config.maxConcurrentRuns);
 
   type RunParams = Pick<RunExecutorInput, 'targetNodeId' | 'freezeToken' | 'reuseToken'>;

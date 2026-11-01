@@ -80,11 +80,11 @@ export function auditRepo(db: Database, options: AuditRepoOptions = {}): AuditRe
 
   return {
     record({ userId, action, resource, resourceName = null, description, username: explicitName }) {
-      // 查不到的用户（已删除或不存在的 id）不写 user_id，避免违反外键约束
-      const found = userId
-        ? (findUser.get(userId) as { username: string } | undefined)
-        : undefined;
       try {
+        // 查不到的用户（已删除或不存在的 id）不写 user_id，避免违反外键约束
+        const found = userId
+          ? (findUser.get(userId) as { username: string } | undefined)
+          : undefined;
         insert.run(
           nanoid(12),
           found ? userId : null,

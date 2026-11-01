@@ -3,12 +3,23 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 /** 运行期数据目录：SQLite、spill、上传文件都落在这里（与 apps/server 共用同一数据目录）。 */
-export const APP_DATA_DIR =
-  process.env.HUSTSERVER_DATA_DIR || path.join(os.homedir(), '.hustserver');
-export const SPILL_DIR = path.join(APP_DATA_DIR, 'spill');
-export const UPLOAD_DIR = path.join(APP_DATA_DIR, 'uploads');
-export const OUTPUT_DIR = path.join(APP_DATA_DIR, 'outputs');
-export const DB_FILE = path.join(APP_DATA_DIR, 'metadata.sqlite');
+let _dataDir = process.env.HUSTSERVER_DATA_DIR || path.join(os.homedir(), 'hustserver');
+
+/** 在运行时切换数据目录（多环境支持），同步更新所有派生路径。 */
+export function setAppDataDir(dir: string): void {
+  _dataDir = dir;
+  APP_DATA_DIR = dir;
+  SPILL_DIR = path.join(dir, 'spill');
+  UPLOAD_DIR = path.join(dir, 'uploads');
+  OUTPUT_DIR = path.join(dir, 'outputs');
+  DB_FILE = path.join(dir, 'metadata.sqlite');
+}
+
+export let APP_DATA_DIR = _dataDir;
+export let SPILL_DIR = path.join(_dataDir, 'spill');
+export let UPLOAD_DIR = path.join(_dataDir, 'uploads');
+export let OUTPUT_DIR = path.join(_dataDir, 'outputs');
+export let DB_FILE = path.join(_dataDir, 'metadata.sqlite');
 export const HOST = process.env.HUSTSERVER_HOST || '127.0.0.1';
 export const PORT = Number(process.env.HUSTSERVER_PORT || 8787);
 /** 预览默认返回行数上限 */

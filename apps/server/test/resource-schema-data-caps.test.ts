@@ -1,48 +1,40 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/migrate.js';
-import { loadConfig } from '../src/config.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { usersRepo } from '../src/modules/users/repo.js';
+import { createTestEnv } from './helper.js';
 
 const KEY = 'a'.repeat(64);
 
 let app: FastifyInstance;
 let cookieOf: Record<'viewer' | 'dashAuthor' | 'wf', string>;
+let env: ReturnType<typeof createTestEnv>;
 
 async function login(username: string): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
-    payload: { username, password: 'pw123456' },
+    payload: { username, password: 'pw123456', environment: 'DEV' },
   });
   return res.headers['set-cookie']!.toString().split(';')[0];
 }
 
 beforeEach(async () => {
   const resourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hust-caps-res-'));
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hust-caps-data-'));
 
-  const db = new Database(':memory:');
-  migrate(db);
+  env = createTestEnv({ ENCRYPTION_KEY: KEY, HUSTSERVER_RESOURCE_DIR: resourceDir });
+  const db = env.db;
   const users = usersRepo(db);
   const passwordHash = await hashPassword('pw123456');
   await users.create({ username: 'viewer', passwordHash, roles: ['dashboard_viewer'] });
   await users.create({ username: 'dashAuthor', passwordHash, roles: ['dashboard_author'] });
   await users.create({ username: 'wf', passwordHash, roles: ['workflow_author'] });
 
-  const cfg = loadConfig({
-    SESSION_SECRET: 'x'.repeat(32),
-    ENCRYPTION_KEY: KEY,
-    HUSTSERVER_DATA_DIR: dataDir,
-    HUSTSERVER_RESOURCE_DIR: resourceDir,
-  });
-  app = await buildServer({ db, config: cfg, logger: false });
+  app = await buildServer({ envManager: env.envManager, config: env.config, logger: false });
   await app.ready();
 
   cookieOf = {
@@ -50,6 +42,10 @@ beforeEach(async () => {
     dashAuthor: await login('dashAuthor'),
     wf: await login('wf'),
   };
+});
+
+afterEach(() => {
+  env.cleanup();
 });
 
 describe('resources 读取门禁（resources 或 dashboard.edit）', () => {

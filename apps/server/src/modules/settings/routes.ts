@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import type { AppConfig } from '../../config.js';
+import type { AppConfig, Environment } from '../../config.js';
 import type { UsersRepo } from '../users/repo.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import { requireAuth, requireAdmin } from '../../plugins/guards.js';
 import { encryptConfig } from '../connections/crypto.js';
 import type { SettingsRepo } from './repo.js';
+import type { EnvManager } from '../../envManager.js';
 
 /** AI 智能体配置（API Key 只回传是否已配置，绝不回传明文）。 */
 export interface AssistantSettingsView {
@@ -58,7 +59,8 @@ export const ASSISTANT_KEYS = {
 
 export interface SettingsRoutesDeps {
   config: AppConfig;
-  users: UsersRepo;
+  envManager: EnvManager;
+  users: (env: Environment) => UsersRepo;
   sessions: SessionsRepo;
   settings: SettingsRepo;
   /** 设置变更后回调（例如让调度器重读），可选 */
@@ -103,7 +105,11 @@ export function readSettings(config: AppConfig, settings: SettingsRepo): AdminSe
 const POSITIVE_INT_KEYS = ['maxConcurrentRuns', 'logRetentionDays'] as const;
 
 export function settingsRoutes(app: FastifyInstance, deps: SettingsRoutesDeps): void {
-  const auth = requireAuth({ users: deps.users, sessions: deps.sessions });
+  const auth = requireAuth({
+    users: deps.users,
+    sessions: deps.sessions,
+    getEnv: (e) => deps.envManager.getEnvContext(e),
+  });
 
   // 界面偏好：所有登录用户可读（仅包含非敏感的展示项），供编辑器决定换肤。
   app.get('/api/ui/preferences', { preHandler: [auth] }, async () => {
