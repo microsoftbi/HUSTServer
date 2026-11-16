@@ -6,7 +6,7 @@ import type { SessionsRepo } from '../auth/sessions.js';
 import type { UsersRepo } from '../users/repo.js';
 import { decryptConfig } from '../connections/crypto.js';
 import { connectionsRepo } from '../connections/repo.js';
-import { listTables, runQuery } from './query.js';
+import { DEFAULT_SQL_TIMEOUT_MS, isReadOnlySql, listTables, runQuery } from './query.js';
 import {
   parseAggregateSpec,
   runAggregateOnSqlServer,
@@ -27,7 +27,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     getEnv: (e) => deps.envManager.getEnvContext(e),
   });
 
-  // 仪表板专用取数：可见即可用（admin / 共享 / 自有连接）；不做只读校验，仅做行数截断。
+  // 仪表板专用取数：可见即可用（admin / 共享 / 自有连接）；只允许 SELECT 查询，拒绝 DDL/DML，超时 15s。
   app.post('/api/data/query', { preHandler: [auth, requireCap('connection.use')] }, async (req, reply) => {
     const db = req.env!.db;
     const config = req.env!.config;
@@ -35,13 +35,14 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     const body = (req.body ?? {}) as { connectionId?: string; query?: string; limit?: number };
     if (!body.connectionId) return reply.code(400).send({ error: '缺少连接 ID' });
     if (!body.query?.trim()) return reply.code(400).send({ error: '缺少 SQL 语句' });
+    if (!isReadOnlySql(body.query)) return reply.code(400).send({ error: '只允许 SELECT 查询，拒绝写操作与 DDL' });
     const row = repo.findById(body.connectionId);
     if (!row) return reply.code(404).send({ error: '连接不存在' });
     const canUse = req.auth!.caps.has('admin') || row.shared === 1 || row.owner_id === req.auth!.userId;
     if (!canUse) return reply.code(403).send({ error: '无权使用该连接' });
     const conn = decryptConfig(row.config_encrypted, config.encryptionKey) as unknown as SqlServerConnection;
     try {
-      return await runQuery(conn, body.query.trim(), body.limit);
+      return await runQuery(conn, body.query.trim(), body.limit, DEFAULT_SQL_TIMEOUT_MS);
     } catch (err) {
       return reply.code(400).send({ error: '执行 SQL 失败', detail: (err as Error).message });
     }
@@ -60,7 +61,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     if (!canUse) return reply.code(403).send({ error: '无权使用该连接' });
     const conn = decryptConfig(row.config_encrypted, config.encryptionKey) as unknown as SqlServerConnection;
     try {
-      return { tables: await listTables(conn) };
+      return { tables: await listTables(conn, DEFAULT_SQL_TIMEOUT_MS) };
     } catch (err) {
       return reply.code(400).send({ error: '获取数据表失败', detail: (err as Error).message });
     }
@@ -76,6 +77,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     if (!connectionId) return reply.code(400).send({ error: '缺少连接 ID' });
     const query = typeof body.query === 'string' ? body.query.trim() : '';
     if (!query) return reply.code(400).send({ error: '缺少 SQL 语句' });
+    if (!isReadOnlySql(query)) return reply.code(400).send({ error: '只允许 SELECT 查询，拒绝写操作与 DDL' });
     const parsed = parseAggregateSpec(body);
     if ('error' in parsed) return reply.code(400).send({ error: parsed.error });
     const row = repo.findById(connectionId);
@@ -84,7 +86,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     if (!canUse) return reply.code(403).send({ error: '无权使用该连接' });
     const conn = decryptConfig(row.config_encrypted, config.encryptionKey) as unknown as SqlServerConnection;
     try {
-      return await runAggregateOnSqlServer(conn, query, parsed.spec);
+      return await runAggregateOnSqlServer(conn, query, parsed.spec, DEFAULT_SQL_TIMEOUT_MS);
     } catch (err) {
       return reply
         .code(400)
@@ -102,6 +104,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     if (!connectionId) return reply.code(400).send({ error: '缺少连接 ID' });
     const query = typeof body.query === 'string' ? body.query.trim() : '';
     if (!query) return reply.code(400).send({ error: '缺少 SQL 语句' });
+    if (!isReadOnlySql(query)) return reply.code(400).send({ error: '只允许 SELECT 查询，拒绝写操作与 DDL' });
     const field = typeof body.field === 'string' ? body.field.trim() : '';
     if (!field) return reply.code(400).send({ error: '缺少列名' });
     const row = repo.findById(connectionId);
@@ -110,7 +113,7 @@ export function dataRoutes(app: FastifyInstance, deps: DataRouteDeps): void {
     if (!canUse) return reply.code(403).send({ error: '无权使用该连接' });
     const conn = decryptConfig(row.config_encrypted, config.encryptionKey) as unknown as SqlServerConnection;
     try {
-      return await runDistinctOnSqlServer(conn, query, field, typeof body.limit === 'number' ? body.limit : 200);
+      return await runDistinctOnSqlServer(conn, query, field, typeof body.limit === 'number' ? body.limit : 200, DEFAULT_SQL_TIMEOUT_MS);
     } catch (err) {
       return reply
         .code(400)

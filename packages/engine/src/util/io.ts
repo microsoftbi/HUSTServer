@@ -9,18 +9,34 @@ export function tempPath(ext: string): string {
   return path.join(SPILL_DIR, `tmp_${nanoid(12)}${ext}`);
 }
 
-/** 将相对路径解析为上传目录下的绝对路径。 */
+/** 归一化路径后必须落在 base 目录内，否则抛 Error。 */
+function ensureWithinDirs(abs: string, allowedDirs: readonly string[], kind: string): string {
+  const normalized = path.resolve(abs);
+  for (const dir of allowedDirs) {
+    const base = path.resolve(dir);
+    if (normalized === base || normalized.startsWith(base + path.sep)) return normalized;
+  }
+  throw new Error(`${kind} 路径越界：${abs}`);
+}
+
+/** 将相对路径解析为上传目录下的绝对路径；绝对路径原样返回。
+ * 输入路径不做引擎级沙箱：资源库（resourceDir）与共享目录（server_path 映射）
+ * 本就是可配置的任意绝对路径，属产品设计能力；server 侧各自校验
+ * （resolveServerPath 越界即拒、资源路由限制在 resourceDir 内）。 */
 export function resolveInputPath(p: string): string {
   if (!p) return p;
   return path.isAbsolute(p) ? p : path.join(UPLOAD_DIR, p);
 }
 
-/** 将相对路径解析为输出目录下的绝对路径，并保证父目录存在。 */
+/** 将相对路径解析为输出目录下的绝对路径，并保证父目录存在；
+ * 绝对路径也必须落在当前环境的 OUTPUT_DIR 内（函数内动态读取绑定，
+ * setAppDataDir 切换环境后仍正确），禁止工作流向任意位置写文件。 */
 export function resolveOutputPath(p: string): string {
   ensureDirs();
   const full = path.isAbsolute(p) ? p : path.join(OUTPUT_DIR, p);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  return full;
+  const validated = ensureWithinDirs(full, [OUTPUT_DIR], '输出');
+  fs.mkdirSync(path.dirname(validated), { recursive: true });
+  return validated;
 }
 
 /** 将行对象流式写入 NDJSON 文件，供 DuckDB read_json_auto 读取。 */

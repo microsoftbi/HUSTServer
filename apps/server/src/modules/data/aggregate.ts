@@ -1,6 +1,6 @@
 import sql from 'mssql';
 import { buildMssqlConfig, type SqlServerConnection } from '@hustserver/engine';
-import { toCell, type QueryCell, type QueryColumn, type QueryResult } from './query.js';
+import { DEFAULT_SQL_TIMEOUT_MS, toCell, type QueryCell, type QueryColumn, type QueryResult } from './query.js';
 
 /**
  * 聚合下推：把「分组 + 聚合 + 筛选」交给数据库执行，浏览器只拿聚合结果。
@@ -331,13 +331,15 @@ export async function runAggregateOnSqlServer(
   conn: SqlServerConnection,
   sourceSql: string,
   spec: AggregateSpec,
+  timeoutMs: number = DEFAULT_SQL_TIMEOUT_MS,
 ): Promise<AggregateResult> {
   const cap = aggregateLimit(spec);
   const from = `(${stripTopLevelOrderBy(sourceSql)}) AS __agg_src`;
   // 多取一行用于判定分组是否被截断
   const sqlText = buildAggregateSql(spec, from, MSSQL_DIALECT, cap + 1);
 
-  const pool = new sql.ConnectionPool(buildMssqlConfig(conn));
+  const cfg = buildMssqlConfig(conn);
+  const pool = new sql.ConnectionPool({ ...cfg, requestTimeout: timeoutMs });
   try {
     await pool.connect();
     const result = await pool.request().query(sqlText);
@@ -366,13 +368,15 @@ export async function runDistinctOnSqlServer(
   sourceSql: string,
   field: string,
   limit: number,
+  timeoutMs: number = DEFAULT_SQL_TIMEOUT_MS,
 ): Promise<SqlDistinctResult> {
   const cap = Math.min(Math.max(Number(limit) || 200, 1), 1000);
   const from = `(${stripTopLevelOrderBy(sourceSql)}) AS __agg_src`;
   const sqlText =
     `SELECT DISTINCT TOP (${cap + 1}) ${labelExpr(field, MSSQL_DIALECT)} AS v FROM ${from} ORDER BY 1`;
 
-  const pool = new sql.ConnectionPool(buildMssqlConfig(conn));
+  const cfg = buildMssqlConfig(conn);
+  const pool = new sql.ConnectionPool({ ...cfg, requestTimeout: timeoutMs });
   try {
     await pool.connect();
     const result = await pool.request().query(sqlText);
