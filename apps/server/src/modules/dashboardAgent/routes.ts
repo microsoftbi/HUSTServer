@@ -12,6 +12,7 @@ import type { SettingsRepo } from '../settings/repo.js';
 import type { UsersRepo } from '../users/repo.js';
 import { createDashboardAgentService, type AgentAnswer } from './service.js';
 import { normalizeSlots, specWidgetCount, type AgentModel } from './schema.js';
+import { callLlm } from '../assistant/service.js';
 
 /** 单次需求描述的字符数上限 */
 const MAX_PROMPT_LENGTH = 4000;
@@ -155,6 +156,85 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
       } catch (err) {
         return reply.code(502).send({
           error: '生成仪表板失败',
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+    },
+  );
+
+  /** 对话式迭代修改：输入当前 spec + 修改指令，返回更新后的 spec */
+  app.post(
+    '/api/dashboard-agent/modify',
+    { preHandler: [auth, requireCap('dashboard.edit')] },
+    async (req, reply) => {
+      const body = (req.body ?? {}) as { spec?: unknown; instruction?: string };
+      const instruction = typeof body.instruction === 'string' ? body.instruction.trim() : '';
+      if (!instruction) return reply.code(400).send({ error: '请输入修改指令' });
+      if (!body.spec) return reply.code(400).send({ error: '缺少当前仪表板 spec' });
+
+      const cfg = readAssistantConfig(req.env!.config, deps.settings);
+      if (!cfg.apiKey) {
+        return reply.code(400).send({ error: '未配置 AI 模型，无法进行对话式修改' });
+      }
+
+      const messages = [
+        {
+          role: 'system' as const,
+          content:
+            '你是一个仪表板修改助手。用户会提供当前仪表板的 JSON 规格和一条修改指令。' +
+            '请返回修改后的完整仪表板 JSON 规格，只返回 JSON，不要额外解释。',
+        },
+        {
+          role: 'user' as const,
+          content: `当前规格：\n${JSON.stringify(body.spec)}\n\n修改指令：${instruction}`,
+        },
+      ];
+      try {
+        const raw = await callLlm(cfg, messages);
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) return reply.code(502).send({ error: 'AI 返回内容无法解析为 JSON', detail: raw });
+        const spec = JSON.parse(jsonMatch[0]);
+        return { spec, source: 'llm' };
+      } catch (err) {
+        return reply.code(502).send({
+          error: '修改仪表板失败',
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+    },
+  );
+
+  /** 图表自然语言解读：输入图表数据，返回趋势/异常/占比文字说明 */
+  app.post(
+    '/api/dashboard-agent/explain',
+    { preHandler: [auth, requireCap('dashboard.view')] },
+    async (req, reply) => {
+      const body = (req.body ?? {}) as { data?: unknown; chartType?: string; title?: string };
+      if (!body.data) return reply.code(400).send({ error: '缺少图表数据' });
+
+      const cfg = readAssistantConfig(req.env!.config, deps.settings);
+      if (!cfg.apiKey) {
+        return reply.code(400).send({ error: '未配置 AI 模型，无法生成解读' });
+      }
+
+      const messages = [
+        {
+          role: 'system' as const,
+          content:
+            '你是一个数据分析助手。用户会提供图表数据。请用简洁的中文给出解读，' +
+            '包括：主要趋势、异常值、关键占比。不超过 150 字。',
+        },
+        {
+          role: 'user' as const,
+          content: `图表标题：${body.title ?? '未命名'}\n图表类型：${body.chartType ?? 'unknown'}\n数据：\n${JSON.stringify(body.data)}`,
+        },
+      ];
+      try {
+        const explanation = await callLlm(cfg, messages);
+        return { explanation: explanation.trim(), source: 'llm' };
+      } catch (err) {
+        return reply.code(502).send({
+          error: '生成解读失败',
           detail: err instanceof Error ? err.message : String(err),
         });
       }

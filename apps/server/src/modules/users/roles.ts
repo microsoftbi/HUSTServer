@@ -22,7 +22,8 @@ export type Capability =
   | 'connection.manage'
   | 'connection.use'
   | 'dashboard.edit'
-  | 'dashboard.view';
+  | 'dashboard.view'
+  | 'dashboard.export';
 
 export const CAPABILITIES: readonly Capability[] = [
   'admin',
@@ -33,6 +34,7 @@ export const CAPABILITIES: readonly Capability[] = [
   'connection.use',
   'dashboard.edit',
   'dashboard.view',
+  'dashboard.export',
 ];
 
 export const CAP_LABELS: Record<Capability, string> = {
@@ -44,12 +46,13 @@ export const CAP_LABELS: Record<Capability, string> = {
   'connection.use': '连接使用',
   'dashboard.edit': '仪表板编辑',
   'dashboard.view': '仪表板查看',
+  'dashboard.export': '仪表板导出',
 };
 
 export const ROLE_CAPS: Record<Role, Capability[]> = {
   admin: [...CAPABILITIES],
   workflow_author: ['workflow', 'job', 'resources', 'connection.manage', 'connection.use'],
-  dashboard_author: ['connection.use', 'dashboard.edit', 'dashboard.view'],
+  dashboard_author: ['connection.use', 'dashboard.edit', 'dashboard.view', 'dashboard.export'],
   dashboard_viewer: ['dashboard.view'],
 };
 

@@ -137,6 +137,83 @@ CREATE TABLE IF NOT EXISTS dashboards (
 
 CREATE INDEX IF NOT EXISTS idx_dashboards_owner ON dashboards(owner_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS dashboard_shares (
+  id           TEXT PRIMARY KEY,
+  dashboard_id TEXT NOT NULL REFERENCES dashboards(id) ON DELETE CASCADE,
+  user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  permission   TEXT NOT NULL CHECK(permission IN ('view','edit')),
+  created_at   INTEGER NOT NULL,
+  UNIQUE(dashboard_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_shares_dashboard ON dashboard_shares(dashboard_id);
+CREATE INDEX IF NOT EXISTS idx_dashboard_shares_user ON dashboard_shares(user_id);
+
+CREATE TABLE IF NOT EXISTS dashboard_versions (
+  id           TEXT PRIMARY KEY,
+  dashboard_id TEXT NOT NULL REFERENCES dashboards(id) ON DELETE CASCADE,
+  payload      TEXT NOT NULL,
+  created_by   TEXT REFERENCES users(id),
+  note         TEXT,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_versions_dashboard ON dashboard_versions(dashboard_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  content    TEXT,
+  read       INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS dashboard_subscriptions (
+  id           TEXT PRIMARY KEY,
+  dashboard_id TEXT NOT NULL REFERENCES dashboards(id) ON DELETE CASCADE,
+  user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cron_expr    TEXT NOT NULL,
+  format       TEXT NOT NULL DEFAULT 'png',
+  enabled      INTEGER NOT NULL DEFAULT 1,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_subscriptions_dashboard ON dashboard_subscriptions(dashboard_id);
+
+CREATE TABLE IF NOT EXISTS dashboard_alerts (
+  id           TEXT PRIMARY KEY,
+  dashboard_id TEXT NOT NULL REFERENCES dashboards(id) ON DELETE CASCADE,
+  widget_id    TEXT NOT NULL,
+  measure_key  TEXT NOT NULL,
+  operator     TEXT NOT NULL,
+  threshold    REAL NOT NULL,
+  enabled      INTEGER NOT NULL DEFAULT 1,
+  last_triggered_at INTEGER,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_alerts_dashboard ON dashboard_alerts(dashboard_id);
+
+CREATE TABLE IF NOT EXISTS model_rls_rules (
+  id          TEXT PRIMARY KEY,
+  model_name  TEXT NOT NULL,
+  field       TEXT NOT NULL,
+  operator    TEXT NOT NULL,
+  value_source TEXT NOT NULL CHECK(value_source IN ('user_profile','fixed')),
+  value       TEXT,
+  enabled     INTEGER NOT NULL DEFAULT 1,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_model_rls_model ON model_rls_rules(model_name);
+
+CREATE TABLE IF NOT EXISTS dashboard_folders (
+  id         TEXT PRIMARY KEY,
+  owner_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  parent_id  TEXT REFERENCES dashboard_folders(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_folders_owner ON dashboard_folders(owner_id);
+
 CREATE TABLE IF NOT EXISTS user_roles (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role    TEXT NOT NULL,
@@ -395,6 +472,14 @@ export function migrate(db: Database): void {
   const dashCols = (db.pragma('table_info(dashboards)') as Array<{ name: string }>).map((c) => c.name);
   if (dashCols.includes('shared')) {
     db.exec('ALTER TABLE dashboards DROP COLUMN shared');
+  }
+  if (!dashCols.includes('folder_id')) {
+    db.exec('ALTER TABLE dashboards ADD COLUMN folder_id TEXT REFERENCES dashboard_folders(id) ON DELETE SET NULL');
+  }
+  // 用户 profile JSON（用于 RLS 等需要用户属性的场景）
+  const userCols = (db.pragma('table_info(users)') as Array<{ name: string }>).map((c) => c.name);
+  if (!userCols.includes('profile')) {
+    db.exec('ALTER TABLE users ADD COLUMN profile TEXT');
   }
   db.exec(JOB_INDEXES);
 }

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Pencil, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Copy, LayoutDashboard, Pencil, PenLine, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../../api.js';
 import { Button } from '../../components/ui/button.js';
 import { Card } from '../../components/ui/card.js';
@@ -33,6 +33,13 @@ export function DashboardListPage() {
   const [createName, setCreateName] = useState('');
   const [renameTarget, setRenameTarget] = useState<DashboardSummary | null>(null);
   const [renameName, setRenameName] = useState('');
+  const [keyword, setKeyword] = useState('');
+
+  const filtered = useMemo(() => {
+    const k = keyword.trim().toLowerCase();
+    if (!k) return items;
+    return items.filter((r) => r.name.toLowerCase().includes(k));
+  }, [items, keyword]);
 
   async function load() {
     try {
@@ -72,6 +79,15 @@ export function DashboardListPage() {
     await load();
   }
 
+  async function clone(row: DashboardSummary) {
+    try {
+      const created = await api.post<DashboardSummary>(`/api/dashboards/${row.id}/clone`, {});
+      navigate(`/dashboards/${created.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function remove(row: DashboardSummary) {
     if (!window.confirm(`确定删除仪表板「${row.name}」？`)) return;
     await api.del(`/api/dashboards/${row.id}`);
@@ -89,12 +105,24 @@ export function DashboardListPage() {
 
       {error && <ErrorNote>{error}</ErrorNote>}
 
+      <div className="flex items-center gap-2">
+        <div className="relative max-w-xs flex-1">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="搜索仪表板名称…"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+      </div>
+
       <Card className="overflow-hidden">
-        {items.length === 0 ? (
+        {filtered.length === 0 ? (
           <EmptyState
             icon={LayoutDashboard}
-            title="暂无仪表板"
-            description="点击右上角「新建仪表板」创建第一个仪表板。"
+            title={keyword ? '未找到匹配的仪表板' : '暂无仪表板'}
+            description={keyword ? '尝试更换关键字。' : '点击右上角「新建仪表板」创建第一个仪表板。'}
           />
         ) : (
           <Table>
@@ -102,11 +130,11 @@ export function DashboardListPage() {
               <TableRow className="hover:bg-transparent">
                 <TableHead>名称</TableHead>
                 <TableHead className="w-64">更新时间</TableHead>
-                <TableHead className="w-64 text-right">操作</TableHead>
+                <TableHead className="w-80 text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((row) => (
+              {filtered.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>
                     <Link
@@ -126,6 +154,15 @@ export function DashboardListPage() {
                           <Pencil />
                           编辑
                         </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void clone(row)}
+                        title="复制仪表板"
+                      >
+                        <Copy />
+                        复制
                       </Button>
                       <Button
                         variant="ghost"

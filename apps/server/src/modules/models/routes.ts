@@ -17,6 +17,7 @@ import {
   type StoredColumnType,
 } from './columnTypes.js';
 import { dataModelsRepo, modelColumnConfigsRepo, modelLabelsRepo } from './repo.js';
+import { modelRlsRepo, type RlsOperator, type RlsValueSource } from './rls.js';
 import { parseAggregateSpec } from '../data/aggregate.js';
 import {
   MODEL_NAME_RE,
@@ -416,6 +417,66 @@ export function modelRoutes(app: FastifyInstance, deps: ModelRouteDeps): void {
       resourceName: name,
       description: `删除了数据模型「${name}」`,
     });
+    return { ok: true };
+  });
+
+  /* ----------------------------- 行级安全 RLS ----------------------------- */
+
+  app.get('/api/models/:name/rls', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
+    const { name } = req.params as { name: string };
+    const { repo } = makeRepos(req.env!.db);
+    if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
+    return { items: modelRlsRepo(req.env!.db).list(name) };
+  });
+
+  app.post('/api/models/:name/rls', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
+    const { name } = req.params as { name: string };
+    const { repo } = makeRepos(req.env!.db);
+    if (!repo.findByName(name)) return reply.code(404).send({ error: '模型不存在' });
+    const body = (req.body ?? {}) as {
+      field?: string;
+      operator?: RlsOperator;
+      valueSource?: RlsValueSource;
+      value?: string;
+    };
+    if (!body.field?.trim()) return reply.code(400).send({ error: '缺少 field' });
+    if (!body.operator) return reply.code(400).send({ error: '缺少 operator' });
+    if (!body.valueSource) return reply.code(400).send({ error: '缺少 valueSource' });
+    try {
+      const created = modelRlsRepo(req.env!.db).add({
+        modelName: name,
+        field: body.field.trim(),
+        operator: body.operator,
+        valueSource: body.valueSource,
+        value: body.value,
+      });
+      return reply.code(201).send(created);
+    } catch (e) {
+      return reply.code(400).send({ error: (e as Error).message });
+    }
+  });
+
+  app.put('/api/model-rls/:ruleId', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
+    const { ruleId } = req.params as { ruleId: string };
+    const body = (req.body ?? {}) as {
+      field?: string;
+      operator?: RlsOperator;
+      valueSource?: RlsValueSource;
+      value?: string;
+      enabled?: boolean;
+    };
+    try {
+      const updated = modelRlsRepo(req.env!.db).update(ruleId, body);
+      if (!updated) return reply.code(404).send({ error: '规则不存在' });
+      return updated;
+    } catch (e) {
+      return reply.code(400).send({ error: (e as Error).message });
+    }
+  });
+
+  app.delete('/api/model-rls/:ruleId', { preHandler: [auth, requireCap('job')] }, async (req, reply) => {
+    const { ruleId } = req.params as { ruleId: string };
+    modelRlsRepo(req.env!.db).remove(ruleId);
     return { ok: true };
   });
 }

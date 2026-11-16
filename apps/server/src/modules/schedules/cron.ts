@@ -66,8 +66,21 @@ export function presetToCron(input: PresetInput): string {
   }
 }
 
+/** 校验 IANA 时区字符串是否合法（Intl 会对无效时区抛 RangeError）。 */
+function isValidTimezone(timezone: string): boolean {
+  if (!timezone || typeof timezone !== 'string') return false;
+  try {
+    // Intl.DateTimeFormat 对无效时区直接抛 RangeError，这是最可靠的时区校验方式。
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function validateCron(expr: string, timezone: string): boolean {
   if (!expr.trim()) return false;
+  if (!isValidTimezone(timezone)) return false;
   try {
     cronParser.parseExpression(expr, { tz: timezone });
     return true;
@@ -78,6 +91,7 @@ export function validateCron(expr: string, timezone: string): boolean {
 
 /** 返回 from 之后的下一次触发时间戳（毫秒）；表达式非法或时区无效时返回 null。 */
 export function nextRunAt(expr: string, timezone: string, from: number = Date.now()): number | null {
+  if (!isValidTimezone(timezone)) return null;
   try {
     const it = cronParser.parseExpression(expr, { currentDate: new Date(from), tz: timezone });
     return it.next().toDate().getTime();

@@ -479,6 +479,8 @@ export interface ChartWidget {
   hidden?: boolean;
   /** 视图 → 选择窗格 → Tab 顺序：键盘导航顺序（越小越靠前） */
   tabOrder?: number;
+  /** 组合 ID：同一 groupId 的视觉对象作为整体移动 */
+  groupId?: string;
 }
 
 /** 书签保存的页面状态快照（对齐 Power BI 书签：筛选器 / 视觉对象可见性 / 切片器状态） */

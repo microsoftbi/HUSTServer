@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
-import { ArrowLeft, Database, Eye, LayoutDashboard, Pencil, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { ArrowLeft, Database, Eye, History, LayoutDashboard, Pencil, RefreshCw, Save, Sparkles, Users } from 'lucide-react';
 import { api, ApiClientError } from '../../api.js';
 import { useAuth } from '../../auth.js';
 import { Badge } from '../../components/ui/badge.js';
@@ -10,6 +10,8 @@ import { UnsavedChangesDialog } from '../../components/ui/unsaved-changes-dialog
 import { DashboardView } from './DashboardView';
 import { DataView } from './DataView';
 import { AgentDashboardDrawer } from './agent/AgentDashboardDrawer';
+import { DashboardHistoryModal } from './components/DashboardHistoryModal';
+import { ShareDashboardModal } from './components/ShareDashboardModal';
 import {
   Tooltip,
   TooltipContent,
@@ -91,6 +93,8 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
   const [view, setView] = useState<ViewKey>('dashboard');
   /** AI 生成仪表板抽屉是否展开 */
   const [agentOpen, setAgentOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   /** 服务端最近一次已知状态：保存时作为 datasets 合并的底（保留失败/未 hydrate 数据集的定义） */
   const loadedRef = useRef<DashboardPayload | null>(null);
   /** 最近一次加载 / 保存时的 payload 比较键，用于判断是否有未保存更改 */
@@ -116,6 +120,19 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
       .filter((t) => Number.isFinite(t));
     return times.length > 0 ? new Date(Math.min(...times)) : null;
   }, [datasets]);
+
+  /** 相对时间描述，如「3 分钟前」 */
+  const fetchedAgo = useMemo(() => {
+    if (!fetchedAt) return '';
+    const diff = Math.max(0, Date.now() - fetchedAt.getTime());
+    const min = Math.floor(diff / 60_000);
+    if (min < 1) return '刚刚';
+    if (min < 60) return `${min} 分钟前`;
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return `${hr} 小时前`;
+    const day = Math.floor(hr / 24);
+    return `${day} 天前`;
+  }, [fetchedAt]);
 
   const refreshAll = useCallback(async () => {
     const { ok, failed } = await useDatasetStore.getState().refreshAll();
@@ -312,8 +329,11 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
         {savedAt && <span className="text-xs text-muted-foreground">已保存于 {savedAt}</span>}
         <div className="ml-auto flex items-center gap-2">
           {fetchedAt && (
-            <span className="text-xs text-muted-foreground" title="最早一次取数时间">
-              数据更新于 {fetchedAt.toLocaleTimeString()}
+            <span
+              className="text-xs text-muted-foreground"
+              title={`最早一次取数时间：${fetchedAt.toLocaleString()}`}
+            >
+              数据更新于 {fetchedAgo}
             </span>
           )}
           <Button
@@ -358,6 +378,22 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
               </Button>
               {canEdit && (
                 <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShareOpen(true)}
+                  >
+                    <Users />
+                    共享
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setHistoryOpen(true)}
+                  >
+                    <History />
+                    历史版本
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -439,6 +475,8 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
         </div>
       </div>
       <Toaster position="bottom-left" />
+      {id && <ShareDashboardModal dashboardId={id} open={shareOpen} onClose={() => setShareOpen(false)} />}
+      {id && <DashboardHistoryModal dashboardId={id} open={historyOpen} onClose={() => setHistoryOpen(false)} />}
       <UnsavedChangesDialog
         open={pendingPath !== null}
         saving={saving}

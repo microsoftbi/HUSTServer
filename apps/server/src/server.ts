@@ -12,7 +12,7 @@ import { loginLogsRepo, type LoginLogsRepo } from './modules/auth/loginLogs.js';
 import { sessionsRepo, type SessionsRepo } from './modules/auth/sessions.js';
 import { connectionRoutes } from './modules/connections/routes.js';
 import { dataRoutes } from './modules/data/routes.js';
-import { dashboardRoutes } from './modules/dashboards/routes.js';
+import { dashboardRoutes, embedRouteHandler } from './modules/dashboards/routes.js';
 import { dashboardAgentRoutes } from './modules/dashboardAgent/routes.js';
 import { exploreRoutes } from './modules/explore/routes.js';
 import { jobsRepo } from './modules/jobs/repo.js';
@@ -21,6 +21,7 @@ import { createJobService, type JobService } from './modules/jobs/service.js';
 import { lineageRoutes } from './modules/lineage/routes.js';
 import { modelRoutes } from './modules/models/routes.js';
 import { createModelStore, type ModelStore } from './modules/models/service.js';
+import { notificationRoutes } from './modules/notifications/routes.js';
 import { overviewRoutes } from './modules/overview/routes.js';
 import { createRecorder, type Recorder } from './modules/runs/recorder.js';
 import { runRoutes } from './modules/runs/routes.js';
@@ -181,6 +182,7 @@ export async function buildServer(deps: AppDeps): Promise<FastifyInstance> {
   workflowRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
   connectionRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
   dashboardRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
+  embedRouteHandler(app, { envManager, users: usersFor, sessions, audit: auditFor });
   dataRoutes(app, { envManager, users: usersFor, sessions });
   modelRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
   resourceRoutes(app, { envManager, users: usersFor, sessions, audit: auditFor });
@@ -206,6 +208,7 @@ export async function buildServer(deps: AppDeps): Promise<FastifyInstance> {
   overviewRoutes(app, { envManager, users: usersFor, sessions });
   auditRoutes(app, { audit: auditFor, users: usersFor, sessions, envManager });
   exploreRoutes(app, { envManager, users: usersFor, sessions });
+  notificationRoutes(app, { envManager, users: usersFor, sessions });
 
   return app;
 }

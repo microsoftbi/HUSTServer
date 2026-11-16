@@ -30,6 +30,7 @@ import {
   type AggregateResult,
   type AggregateSpec,
 } from '../data/aggregate.js';
+import { TtlCache, aggregateCache } from '../data/cache.js';
 import { resolveResourcePath } from '../resources/paths.js';
 import { createSemaphore } from '../runs/queue.js';
 import {
@@ -531,6 +532,10 @@ export function createModelStore(deps: { db: Database; config: AppConfig }): Mod
 
   /** 聚合下推：维度/系列标签与前端 normalizeLabel 对齐，度量按数值计算。 */
   async function doAggregate(name: string, spec: AggregateSpec): Promise<AggregateResult> {
+    const cacheKey = TtlCache.key('aggregate', name, spec);
+    const cached = aggregateCache.get(cacheKey) as AggregateResult | null;
+    if (cached) return cached;
+
     const connection = await conn();
     const known = knownColumns(repo, name);
     if (!known) throw new Error('模型不存在');
@@ -552,12 +557,14 @@ export function createModelStore(deps: { db: Database; config: AppConfig }): Mod
     const raw = reader.getRowsJS() as unknown[][];
     const truncated = raw.length > cap;
     const kept = truncated ? raw.slice(0, cap) : raw;
-    return {
+    const result = {
       columns: aggregateColumns(spec),
       rows: kept.map((r) => r.map((v) => toCell(v))),
       truncated,
       totalRows: total,
     };
+    aggregateCache.set(cacheKey, result);
+    return result;
   }
 
   async function doDistinctValues(
