@@ -1,12 +1,14 @@
-# HUSTServer 开发日报（2026-10-14 ~ 2026-10-28）
+# HUSTServer 开发日报（2026-10-14 ~ 2026-11-01）
 
 按自然日汇总每天完成的功能。内容来自 git 提交记录与工作区未提交改动（`git log` / `git diff`），未写入未完成或未验证的事项。
 倒序排列，最新在前。
 
 | 日期 | 当日主题 | 提交数 |
 | --- | --- | --- |
-| 2026-10-28 | 未保存拦截、X 轴多字段成层与展开下钻、聚合/去重下推 | 未提交 |
-| 2026-10-27 | 主题分离与全屏画布、Electron 桌面版、需求与设计文档 | 2 + 未提交 |
+| 2026-11-01 | 字段级数据血缘、UAT 自动化测试套件 | 1 |
+| 2026-10-31 | 仪表板 AI 智能体、切片器/面板细节完善 | 1 |
+| 2026-10-28 | 未保存拦截、X 轴多字段成层与展开下钻、聚合/去重下推 | 2 |
+| 2026-10-27 | 主题分离与全屏画布、Electron 桌面版、需求与设计文档 | 2 |
 | 2026-10-26 | 仪表板与工作流博客、HANDOFF 更名 | 1 |
 | 2026-10-25 | AI 智能体 Text2SQL、数据标签、Alteryx 风格节点补充 | 1 |
 | 2026-10-24 | Power BI 视图/插入能力、书签播放、筛选器窗格 | 1 |
@@ -19,11 +21,46 @@
 | 2026-10-15 | Job 编排（后端 + 前端）、资源与 Schema 管理 | 19 |
 | 2026-10-14 | 项目骨架、认证与工作流后端、运调与 SSE、前端页面 | 32 |
 
-10-18、10-20 无提交。
+10-18、10-20、10-29、10-30 无提交。
 
 ---
 
-## 2026-10-28（工作区，未提交）
+## 2026-11-01（1 提交）
+
+**字段级数据血缘（确定性图遍历 + LLM 汇总）**
+- 新增 `apps/server/src/modules/lineage/{service,routes}.ts`：`POST /api/lineage/trace`，对选中数据模型的字段做确定性逆向追溯。
+- 追溯算法：模型→工作流反查（扫描工作流 payload 的 `dataModel.config.modelName`）；工作流内沿 edges 逆序向上，按 21 种节点 kind 调 `mapField`（formula 提取引用列、select 源→别名、join/union 有 selectFields 则精确否则 unresolved、aggregation groupBy 透传、crossTab/transpose 等）；跨工作流以 `outputCsv.path` 建索引，inputCsv 命中路径即跳转到上游工作流的 outputCsv；Job 仅作佐证扫描。
+- 智能体聊天意图分流：SQL 循环前先调一次 LLM 判定 `lineage` / `query`，返回 JSON `{intent, field, modelName}`；lineage 走 `traceFieldLineage` + LLM 汇总叙述，query 走原 SQL 流程不变；意图识别或汇总失败均兜底到 query / 纯文本血缘。
+- 约束：图遍历用代码（确定性），大模型只做意图识别 + 表达式理解 + 汇总；跨工作流串联以 inputCsv/outputCsv 路径匹配为主。
+- 规格与评审：`.trae/specs/data-lineage/{spec,tasks,review}.md`。
+
+**UAT 自动化测试套件**
+- 新增 `TEST/UAT/automation/`：Playwright 配置、17 个 spec（auth / connections / explore / workflow-designer / workflow-runs / jobs / models / resources / dashboard-basics / visualizations / filters-slicers-bookmarks / export-theme-readonly / assistant / dashboard-agent / system / desktop / e2e）、seed 数据与截图。
+- `TEST/UAT/report/测试报告.md`：UAT 测试报告。
+
+**其他**
+- 新增 `apps/server/src/envManager.ts` 环境变量管理；`apps/server/test/helper.ts` 测试辅助。
+- `.gitignore` 排除 cookie、duckdb、test-results、UAT 运行时产物。
+- 代码已推送到 GitHub `microsoftbi/HUSTServer` main 分支（`7c39626`）。
+
+## 2026-10-31（1 提交）
+
+**仪表板 AI 智能体**
+- 服务端新增 `/api/dashboard-agent`：根据描述生成仪表板布局与图表配置（`dashboardAgent/{prompt,schema,service,routes}.ts`）。
+- 前端新增 `AgentDashboardDrawer` 抽屉：预览 AI 生成的布局并一键应用到当前仪表板；`useDashboardAgent` hook 管理请求与状态。
+- 助手问答返回调试信息，界面可查看下发的模型消息与生成的 SQL。
+
+**切片器 / 面板细节完善**
+- 切片器支持相对日期「全部」、日期维度坐标轴与提示使用短日期。
+- 修复 Safari/WebKit 下右侧停靠面板按内容宽度撑开导致大片留白，统一改为定宽。
+- KPI 扁平卡片横排显示；可视化窗格「参考线/目标带」迁入分析页签并支持搜索。
+- 可视化窗格与字段窗格交互优化（`VisualizationsPane`、`FieldsPane`、`SelectionPane`、`BookmarksPane`、`ChartRenderer`）。
+
+**桌面端与文档**
+- Electron 打包补充 macOS 图标与局域网访问用途声明。
+- 新增 `FDD_DASHBOARD_AGENT.md` 设计文档。
+
+## 2026-10-28（2 提交）
 
 **三个设计界面的未保存更改拦截**
 - 新增统一对话框组件（保存并离开 / 不保存离开 / 取消），仪表板编辑器、工作流设计器、Job 编排共用。
@@ -44,13 +81,10 @@
 - 分解树首层分组与根节点合计改用服务端聚合，消除截断数据导致的首层失真。
 - `widgetTable`（数据/表格视图）与图表口径对齐：叠加 drill 筛选、`effectiveDimensions`、排序与 Top N。
 
-## 2026-10-27（2 提交 + 工作区）
+## 2026-10-27（2 提交）
 
-已提交
 - 界面主题与画布主题分离；首页审计趋势改为直线图；Job 改为全屏画布。
 - 更新锁文件以匹配新增依赖（`@xyflow/react`、`html-to-image`）。
-
-工作区（未提交）
 - 新增 Electron 桌面版 `apps/desktop`：主进程、构建/打包脚本、`electron-builder` 配置，根脚本 `desktop:dev` / `desktop:dist`。
 - 服务端新增免鉴权 `/api/health` 就绪探测（桌面版轮询后再开窗）。
 - 配置调整：前端产物目录可配置（`HUSTSERVER_WEB_DIR`，默认 `apps/web/dist`）；资源库默认迁到数据目录下 `resources`，网页端与桌面版共用。
