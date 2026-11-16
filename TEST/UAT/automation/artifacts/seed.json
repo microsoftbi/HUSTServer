@@ -1,10 +1,10 @@
 {
   "resourcePath": "sales.csv",
-  "resourceAbsPath": "/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/.runtime/data/resources/sales.csv",
+  "resourceAbsPath": "/Users/wadesong/Desktop/TEST/HUSTServer/TEST/UAT/automation/.runtime/data/DEV/resources/sales.csv",
   "modelName": "uat_sales",
-  "workflowId": "zt17sY9r3D69",
+  "workflowId": "U_BV524yieJz",
   "workflowName": "UAT 销售清洗",
-  "dashboardId": "PE8WtXCFJVkj",
+  "dashboardId": "c1l2T1mUpgke",
   "dashboardName": "UAT 销售看板",
-  "emptyDashboardId": "TCJEjmrboXwa"
+  "emptyDashboardId": "_ZoRBmCqTas9"
 }

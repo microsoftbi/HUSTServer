@@ -6,20 +6,21 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const repo = path.resolve(root, '../../..');
-const dataDir = path.join(root, '.runtime/data');
+const runtimeDir = path.join(root, '.runtime');
+const baseDir = path.join(runtimeDir, 'data');
 const port = Number(process.env.UAT_PORT || 8790);
 
-// 每轮全新数据目录，保证账号、资源、模型、仪表板从干净状态开始。
+// 每轮全新数据目录（含 DEV/UAT/PRD 子目录与会话库），保证账号、资源、模型、仪表板从干净状态开始。
 if (!process.env.UAT_KEEP_DATA) {
-  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.rmSync(baseDir, { recursive: true, force: true });
 }
 
 const env = {
   ...process.env,
   HUSTSERVER_HOST: '127.0.0.1',
   HUSTSERVER_PORT: String(port),
-  HUSTSERVER_DATA_DIR: dataDir,
-  HUSTSERVER_RESOURCE_DIR: path.join(dataDir, 'resources'),
+  HUSTSERVER_BASE_DIR: baseDir,
+  HUSTSERVER_RESOURCE_DIR: path.join(baseDir, 'DEV', 'resources'),
   HUSTSERVER_WEB_DIR: path.join(repo, 'apps/web/dist'),
   SESSION_SECRET: 'hustserver-uat-session-secret-0123456789',
   ENCRYPTION_KEY: 'ab'.repeat(32),

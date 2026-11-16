@@ -11,8 +11,6 @@ import { seed } from '../support/seed.js';
  * - 交互类用例保留 UI 操作（选择视觉对象、切换类型、点击图元等）。
  */
 
-test.describe.configure({ timeout: 90_000 });
-
 type Json = any;
 
 const DATA_BAR_COLOR = '#2563eb';
@@ -124,6 +122,7 @@ const FULL_CONDITIONAL = {
 };
 
 test.describe('10 视觉对象与交互', () => {
+  test.describe.configure({ timeout: 90_000 });
   let createdId: string | null = null;
 
   test.beforeEach(async ({ page }) => {

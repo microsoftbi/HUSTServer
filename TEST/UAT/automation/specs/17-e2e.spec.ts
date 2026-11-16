@@ -17,8 +17,6 @@ import { seed } from '../support/seed.js';
  * - AI 相关用例在未配置模型密钥时 skip。
  */
 
-test.describe.configure({ timeout: 150_000 });
-
 type Json = any;
 
 function uniq(tag: string): string {
@@ -221,6 +219,7 @@ async function captureDownload(
 }
 
 test.describe('17 端到端场景', () => {
+  test.use({ timeout: 150_000 });
   test('UAT-E2E-001 资源 → 工作流 → 模型 → 仪表板', async ({ page }, info) => {
     const tag = uniq('001');
     const dir = tag;

@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { call, login, shot } from '../support/ui.js';
+import { seed } from '../support/seed.js';
 
 /**
- * 模块 13：AI 智能体（UAT-AI-001 ~ 015）
+ * 模块 13：AI 智能体（UAT-AI-001 ~ 020）
  * 说明：
  * - 是否配置大模型由 GET /api/assistant/status 决定；未配置时依赖大模型的用例跳过，
  *   但保留完整调用与断言代码。
  * - 会话按用户隔离，用例结束时通过接口删除自建会话。
+ * - 血缘追溯 API（UAT-AI-016 ~ 018）不依赖大模型，始终执行。
  */
 
-test.describe.configure({ timeout: 90_000 });
 
 const ASK_PLACEHOLDER = '输入问题，Enter 发送，Shift + Enter 换行';
 
@@ -377,5 +378,133 @@ test.describe('13 AI 智能体', () => {
     await expect(page.getByText('UAT-AI-015 会话 B 各区域销售额').first()).toBeVisible();
 
     await deleteConversation(page, second.conversationId);
+  });
+
+  // ──────────────────────────────────────────────
+  // 字段级数据血缘（UAT-AI-016 ~ 020）
+  // ──────────────────────────────────────────────
+
+  test('UAT-AI-016 血缘追溯 API - 模型无工作流产出', async ({ page }) => {
+    await login(page, 'admin', '/assistant');
+    const s = seed();
+    const res = await call(page, 'post', '/api/lineage/trace', {
+      modelName: s.modelName,
+      fieldName: 'Amount',
+    });
+    expect(res.status, '血缘接口返回 200').toBe(200);
+    const body = res.body as {
+      modelName: string;
+      fieldName: string;
+      producers: unknown[];
+      nodes: unknown[];
+      edges: unknown[];
+      jobs: unknown[];
+    };
+    expect(body.modelName).toBe(s.modelName);
+    expect(body.fieldName).toBe('Amount');
+    expect(Array.isArray(body.producers), 'producers 为数组').toBe(true);
+    expect(Array.isArray(body.nodes), 'nodes 为数组').toBe(true);
+    expect(Array.isArray(body.edges), 'edges 为数组').toBe(true);
+    expect(Array.isArray(body.jobs), 'jobs 为数组').toBe(true);
+    expect(body.producers.length, '无工作流产出时 producers 为空').toBe(0);
+  });
+
+  test('UAT-AI-017 血缘 API 参数校验', async ({ page }) => {
+    await login(page, 'admin', '/assistant');
+    const missing = await call(page, 'post', '/api/lineage/trace', { fieldName: 'Amount' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toContain('modelName');
+    const notFound = await call(page, 'post', '/api/lineage/trace', {
+      modelName: 'no_such_model_xyz',
+      fieldName: 'Amount',
+    });
+    expect(notFound.status).toBe(404);
+    expect(notFound.body.error).toContain('不存在');
+  });
+
+  test('UAT-AI-018 血缘追溯 API - 模型由工作流产出', async ({ page }) => {
+    await login(page, 'admin', '/assistant');
+    const s = seed();
+    const start = await call(page, 'post', `/api/workflows/${s.workflowId}/runs`, {});
+    expect(start.status, '启动工作流运行').toBe(202);
+    const runId = start.body.runId as string;
+    const deadline = Date.now() + 30_000;
+    let status = '';
+    while (Date.now() < deadline) {
+      const r = await call(page, 'get', `/api/runs/${runId}`);
+      status = r.body?.run?.status ?? '';
+      if (['success', 'error', 'canceled'].includes(status)) break;
+      await page.waitForTimeout(400);
+    }
+    expect(status, '工作流运行成功').toBe('success');
+    const res = await call(page, 'post', '/api/lineage/trace', {
+      modelName: 'uat_sales_flow',
+      fieldName: 'Amount',
+    });
+    expect(res.status, '血缘追溯返回 200').toBe(200);
+    const body = res.body as {
+      producers: Array<{ workflowId: string; nodeId: string }>;
+      nodes: Array<{ id: string; kind: string; name: string; resolved: boolean; source?: string }>;
+      edges: Array<{ from: string; to: string; field: string; reason: string }>;
+    };
+    expect(body.producers.length, '存在产出该模型的工作流节点').toBeGreaterThan(0);
+    expect(body.producers[0].workflowId).toBe(s.workflowId);
+    const inputNode = body.nodes.find((n) => n.kind === 'inputCsv');
+    expect(inputNode, '血缘链路包含输入 CSV 节点').toBeTruthy();
+    expect(inputNode!.source, '输入节点标注数据源路径').toContain('sales.csv');
+    expect(inputNode!.resolved, '输入节点来源可确定').toBe(true);
+    const amountEdge = body.edges.find((e) => e.field === 'Amount');
+    expect(amountEdge, 'Amount 字段沿链路传递').toBeTruthy();
+    expect(amountEdge!.reason, '传递原因非空').toBeTruthy();
+  });
+
+  test('UAT-AI-019 智能体血缘问答（需 AI）', async ({ page }) => {
+    await login(page, 'admin', '/assistant');
+    test.skip(!(await isConfigured(page)), '未配置 AI 模型，无法触发血缘意图识别');
+    const s = seed();
+    await page.getByLabel('数据模型', { exact: true }).selectOption(s.modelName);
+    const response = page.waitForResponse(
+      (res) => res.url().includes('/api/assistant/chat') && res.request().method() === 'POST',
+      { timeout: 60_000 },
+    );
+    const box = page.getByPlaceholder(ASK_PLACEHOLDER);
+    await box.fill('Amount 字段是怎么来的？经过了哪些加工？');
+    await box.press('Enter');
+    const res = await response;
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body.message?.sql, '血缘回答不包含 SQL').toBeNull();
+    const answer = body.message?.content ?? '';
+    expect(answer.length, '血缘回答有内容').toBeGreaterThan(0);
+    await deleteConversation(page, body.conversationId);
+  });
+
+  test('UAT-AI-020 血缘问答未选模型时提示（需 AI）', async ({ page }) => {
+    await login(page, 'admin', '/assistant');
+    test.skip(!(await isConfigured(page)), '未配置 AI 模型，无法触发血缘意图识别');
+    const response = page.waitForResponse(
+      (res) => res.url().includes('/api/assistant/chat') && res.request().method() === 'POST',
+      { timeout: 60_000 },
+    );
+    const box = page.getByPlaceholder(ASK_PLACEHOLDER);
+    await box.fill('销售额字段的来源是什么？');
+    await box.press('Enter');
+    const res = await response;
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    const answer = body.message?.content ?? '';
+    expect(answer, '未选模型时提示选择模型').toContain('模型');
+    expect(body.message?.sql, '不生成 SQL').toBeNull();
+    await deleteConversation(page, body.conversationId);
+  });
+
+  // UAT-AI-018 运行 seed 工作流会创建 uat_sales_flow 模型，清理以避免污染后续
+  // 测试（如仪表板 AI 智能体的模型自动识别会优先匹配到该模型）。
+  test.afterAll(async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await login(page, 'admin');
+    await call(page, 'delete', '/api/models/uat_sales_flow');
+    await ctx.close();
   });
 });

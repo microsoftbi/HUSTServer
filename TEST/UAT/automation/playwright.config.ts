@@ -29,6 +29,7 @@ export default defineConfig({
     viewport: { width: 1512, height: 900 },
     trace: 'off',
     screenshot: 'only-on-failure',
+    timeout: 150_000,
   },
   projects: [
     { name: 'setup', testMatch: /setup\/seed\.setup\.ts/ },

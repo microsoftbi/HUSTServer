@@ -68,7 +68,7 @@ async function loginApi(
   username: string,
   password = PASSWORD,
 ): Promise<number> {
-  const res = await request.post('/api/auth/login', { data: { username, password } });
+  const res = await request.post('/api/auth/login', { data: { username, password, environment: 'DEV' } });
   return res.status();
 }
 
@@ -844,7 +844,7 @@ test.describe('15 系统管理', () => {
     await Promise.all(
       Array.from({ length: 60 }, () =>
         page.request.post('/api/auth/login', {
-          data: { username: 'uat_sys_024_probe', password: 'Wrong@1234' },
+          data: { username: 'uat_sys_024_probe', password: 'Wrong@1234', environment: 'DEV' },
         }),
       ),
     );

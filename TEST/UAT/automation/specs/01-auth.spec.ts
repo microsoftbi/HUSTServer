@@ -70,7 +70,7 @@ test.describe('01 登录鉴权与权限', () => {
   });
 
   test('UAT-AUTH-008 会话 Cookie 安全属性', async ({ page }) => {
-    await page.request.post('/api/auth/login', { data: USERS.admin });
+    await page.request.post('/api/auth/login', { data: { ...USERS.admin, environment: 'DEV' } });
     const cookies = await page.context().cookies();
     const session = cookies.find((c) => c.name === 'hs_session');
     expect(session, '存在 hs_session').toBeTruthy();
@@ -155,7 +155,7 @@ test.describe('01 登录鉴权与权限', () => {
     const id = created.body.id as string;
     expect((await call(page, 'put', `/api/admin/users/${id}`, { status: 'disabled' })).status).toBe(200);
     const res = await page.request.post('/api/auth/login', {
-      data: { username: 'uat_tmp_disable', password: 'Temp@123456' },
+      data: { username: 'uat_tmp_disable', password: 'Temp@123456', environment: 'DEV' },
     });
     expect(res.status()).toBe(401);
     expect((await call(page, 'delete', `/api/admin/users/${id}`)).status).toBe(200);
@@ -173,7 +173,7 @@ test.describe('01 登录鉴权与权限', () => {
     await call(page, 'put', `/api/admin/users/${id}`, { status: 'disabled' });
     await call(page, 'put', `/api/admin/users/${id}`, { status: 'active' });
     const res = await page.request.post('/api/auth/login', {
-      data: { username: 'uat_tmp_enable', password: 'Temp@123456' },
+      data: { username: 'uat_tmp_enable', password: 'Temp@123456', environment: 'DEV' },
     });
     expect(res.status()).toBe(200);
     await call(page, 'delete', `/api/admin/users/${id}`);

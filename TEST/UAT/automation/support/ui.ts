@@ -23,7 +23,7 @@ const SHOT_DIR = path.resolve('artifacts/screenshots');
 export async function login(page: Page, role: Role = 'admin', target = '/workflows'): Promise<void> {
   const user = USERS[role];
   const res = await page.request.post('/api/auth/login', {
-    data: { username: user.username, password: user.password },
+    data: { username: user.username, password: user.password, environment: 'DEV' },
   });
   if (!res.ok()) {
     throw new Error(`登录失败（${role}）：${res.status()} ${await res.text()}`);

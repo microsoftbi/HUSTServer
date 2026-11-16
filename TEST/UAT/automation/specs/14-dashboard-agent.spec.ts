@@ -11,8 +11,6 @@ import { seed } from '../support/seed.js';
  * - 生成结果只写入前端画布，不自动保存；用例结束不落库，无需清理仪表板。
  */
 
-test.describe.configure({ timeout: 90_000 });
-
 const PROMPT = '按区域和品类分析销售额，加区域切片器';
 const EXAMPLE = '用销售模型做一个仪表板：按国家和日期分析销售额，给我几个关键指标和数据卡片';
 const CHART_WHITELIST = [
@@ -126,6 +124,7 @@ async function aiConfigured(page: Page): Promise<boolean> {
 }
 
 test.describe('14 仪表板 AI 智能体', () => {
+  test.describe.configure({ timeout: 90_000 });
   test('UAT-AGT-001 打开智能体抽屉', async ({ page }, info) => {
     await openSeedEditor(page);
     await openDrawer(page);
@@ -383,5 +382,169 @@ test.describe('14 仪表板 AI 智能体', () => {
       slots: { model: 'uat_sales' },
     });
     expect(generate.status, '生成仪表板需要 dashboard.edit').toBe(403);
+  });
+
+  // ---------------------------------------------------------------------------
+  // AI 图表解读（UAT-AGT-015 ~ 020）
+  // 说明：成功路径通过 page.route() 拦截 /api/dashboard-agent/explain 返回模拟解读，
+  // 避免依赖真实 AI 模型；未配置模型与权限用例走真实接口。
+  // ---------------------------------------------------------------------------
+
+  /** 右键点击指定标题的视觉对象，触发上下文菜单。 */
+  async function rightClickWidget(page: Page, title: string): Promise<void> {
+    // 标题元素带 pointer-events-none，需 force 跳过可操作性校验
+    await page.getByText(title, { exact: true }).first().click({ button: 'right', force: true });
+    await expect(page.getByRole('button', { name: 'AI 解读', exact: true })).toBeVisible();
+  }
+
+  test('UAT-AGT-015 AI 解读入口', async ({ page }, info) => {
+    await openSeedEditor(page);
+    await rightClickWidget(page, '各区域销售额');
+    // 右键菜单中「查看数据」与「AI 解读」均可见
+    await expect(page.getByRole('button', { name: '查看数据', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI 解读', exact: true })).toBeVisible();
+    await shot(page, info, 'UAT-AGT-015', '右键菜单含AI解读入口');
+  });
+
+  test('UAT-AGT-016 AI 解读加载与结果', async ({ page }, info) => {
+    await openSeedEditor(page);
+    await page.route('/api/dashboard-agent/explain', async (route) => {
+      // 延迟以保证加载态可被截图
+      await new Promise((r) => setTimeout(r, 700));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          explanation:
+            '华东区域销售额最高，占比超过 40%；华南与华北紧随其后；西部区域贡献最低，建议关注渠道覆盖与促销投入。',
+          source: 'mock',
+        }),
+      });
+    });
+
+    await rightClickWidget(page, '各区域销售额');
+    await page.getByRole('button', { name: 'AI 解读', exact: true }).click();
+    await expect(page.getByText('AI 图表解读', { exact: true })).toBeVisible();
+    // 加载态
+    await expect(page.getByText('AI 正在分析图表数据，请稍候…')).toBeVisible();
+    await shot(page, info, 'UAT-AGT-016', '加载态');
+    // 结果态
+    await expect(page.getByText(/华东区域销售额最高/)).toBeVisible();
+    await expect(page.getByRole('button', { name: '重新生成', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '关闭', exact: true })).toBeVisible();
+    await shot(page, info, 'UAT-AGT-016', '解读结果');
+  });
+
+  test('UAT-AGT-017 空数据提示', async ({ page }, info) => {
+    const manifest = seed();
+    await login(page, 'admin', `/dashboards/${manifest.dashboardId}`);
+    // 把空白看板改成一张带「无匹配值」筛选器的柱形图，使其聚合后无行
+    const updated = await call(page, 'put', `/api/dashboards/${manifest.emptyDashboardId}`, {
+      payload: {
+        version: 2,
+        dashboards: [
+          {
+            id: 'p1',
+            name: '页面 1',
+            widgets: [
+              {
+                id: 'w-empty',
+                type: 'bar',
+                title: '空数据图表',
+                datasetId: 'ds-sales',
+                encoding: { dimension: 'Region', measures: [{ field: 'Amount', agg: 'sum' }] },
+                filters: [
+                  { id: 'f-empty', datasetId: 'ds-sales', field: 'Region', values: ['__NO_SUCH_REGION__'] },
+                ],
+                layout: { x: 24, y: 24, w: 560, h: 360 },
+              },
+            ],
+          },
+        ],
+        activeId: 'p1',
+        datasets: [{ id: 'ds-sales', name: 'uat_sales', def: { kind: 'model', modelName: 'uat_sales' } }],
+        filters: [],
+        syncSlicers: false,
+      },
+    });
+    expect(updated.status, '更新空白看板为无数据图表').toBe(200);
+
+    await page.goto(`/dashboards/${manifest.emptyDashboardId}`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText('空数据图表', { exact: true })).toBeVisible();
+
+    await rightClickWidget(page, '空数据图表');
+    await page.getByRole('button', { name: 'AI 解读', exact: true }).click();
+    await expect(page.getByText('该视觉对象暂无数据，无法生成解读')).toBeVisible();
+    // 不应弹出解读对话框
+    await expect(page.getByText('AI 图表解读', { exact: true })).toHaveCount(0);
+    await shot(page, info, 'UAT-AGT-017', '空数据提示');
+  });
+
+  test('UAT-AGT-018 重新生成', async ({ page }, info) => {
+    await openSeedEditor(page);
+    let count = 0;
+    await page.route('/api/dashboard-agent/explain', async (route) => {
+      count += 1;
+      // 延迟响应，保证按钮禁用态可被断言
+      await new Promise((r) => setTimeout(r, 500));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          explanation: `第 ${count} 次解读：销售额呈阶梯式分布，华东区域领先，建议持续跟踪环比变化。`,
+          source: 'mock',
+        }),
+      });
+    });
+
+    await rightClickWidget(page, '各区域销售额');
+    await page.getByRole('button', { name: 'AI 解读', exact: true }).click();
+    await expect(page.getByText(/第 1 次解读/)).toBeVisible();
+    expect(count, '首次解读请求').toBe(1);
+
+    const regenerate = page.getByRole('button', { name: '重新生成', exact: true });
+    await regenerate.click();
+    // 重新生成期间按钮禁用
+    await expect(regenerate).toBeDisabled();
+    await expect(page.getByText(/第 2 次解读/)).toBeVisible();
+    expect(count, '重新生成再次请求').toBe(2);
+    await shot(page, info, 'UAT-AGT-018', '重新生成结果');
+  });
+
+  test('UAT-AGT-019 未配置 AI 模型', async ({ page }, info) => {
+    await openSeedEditor(page);
+    test.skip(await aiConfigured(page), '当前环境已配置 AI 模型，无法验证未配置提示');
+
+    // 不拦截路由，走真实接口（无 API Key → 400）
+    await rightClickWidget(page, '各区域销售额');
+    await page.getByRole('button', { name: 'AI 解读', exact: true }).click();
+    await expect(page.getByText(/未配置 AI 模型/)).toBeVisible();
+    await shot(page, info, 'UAT-AGT-019', '未配置AI模型提示');
+
+    // 接口层面校验
+    const res = await call(page, 'post', '/api/dashboard-agent/explain', {
+      data: { headers: ['Region', 'Amount'], rows: [['华东', 1000]] },
+      chartType: 'bar',
+      title: '测试图表',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('未配置 AI 模型');
+  });
+
+  test('UAT-AGT-020 查看者可使用解读', async ({ page }) => {
+    const manifest = seed();
+    await login(page, 'view', `/dashboards/${manifest.dashboardId}/preview`);
+    await expect(page.getByText('各区域销售额', { exact: true })).toBeVisible();
+
+    // 解读接口只需 dashboard.view，查看者有权限，不应返回 403
+    const res = await call(page, 'post', '/api/dashboard-agent/explain', {
+      data: { headers: ['Region', 'Amount'], rows: [['华东', 1000]] },
+      chartType: 'bar',
+      title: '测试图表',
+    });
+    expect(res.status, '查看者调用解读不返回 403').not.toBe(403);
+    // 未配置 AI 时返回 400；已配置时返回 200
+    expect([200, 400]).toContain(res.status);
   });
 });

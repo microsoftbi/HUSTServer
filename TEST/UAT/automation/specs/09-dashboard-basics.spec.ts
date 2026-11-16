@@ -10,8 +10,6 @@ import { seed } from '../support/seed.js';
  * - 无法自动化的用例（需要 SQL Server 连接）在文件内以 test.skip 标注。
  */
 
-test.describe.configure({ timeout: 90_000 });
-
 interface WidgetDef {
   id: string;
   type: string;
@@ -198,6 +196,7 @@ async function setColorInput(page: Page, id: string, value: string): Promise<voi
 }
 
 test.describe('09 仪表板基础与页面', () => {
+  test.describe.configure({ timeout: 90_000 });
   test('UAT-DASH-001 仪表板列表', async ({ page }, info) => {
     const manifest = seed();
     await login(page, 'dash', '/dashboards');

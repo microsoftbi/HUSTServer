@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test as setup } from '@playwright/test';
 import { PASSWORD, USERS } from '../support/ui.js';
 
-const DATA_DIR = path.resolve('.runtime/data');
+const DATA_DIR = path.resolve('.runtime/data/DEV');
 
 function fixture(name: string): Buffer {
   return fs.readFileSync(path.resolve('fixtures', name));
@@ -13,25 +13,33 @@ async function ensureUser(
   request: import('@playwright/test').APIRequestContext,
   username: string,
   roles: string[],
-): Promise<void> {
+): Promise<{ id: string }> {
   const res = await request.post('/api/admin/users', {
     data: { username, password: PASSWORD, roles },
   });
-  if (res.status() === 409) return; // 已存在（bootstrap 重跑等场景）
+  if (res.status() === 409) {
+    // 已存在：列出用户并取出 id
+    const list = await request.get('/api/admin/users');
+    const users = (await list.json()) as Array<{ id: string; username: string }>;
+    const found = users.find((u) => u.username === username);
+    if (!found) throw new Error(`用户 ${username} 已存在但未在列表中找到`);
+    return { id: found.id };
+  }
   expect(res.status(), `创建用户 ${username}`).toBe(201);
+  return (await res.json()) as { id: string };
 }
 
 setup('准备 UAT 基础数据', async ({ request }) => {
   // 1) 管理员登录（Cookie 保存在该 request context，后续请求自动携带）
   const admin = await request.post('/api/auth/login', {
-    data: { username: USERS.admin.username, password: USERS.admin.password },
+    data: { username: USERS.admin.username, password: USERS.admin.password, environment: 'DEV' },
   });
   expect(admin.status(), '管理员登录').toBe(200);
 
   // 2) 账号矩阵
   await ensureUser(request, 'uat_wf', ['workflow_author']);
-  await ensureUser(request, 'uat_dash', ['dashboard_author']);
-  await ensureUser(request, 'uat_view', ['dashboard_viewer']);
+  const dashAuthor = await ensureUser(request, 'uat_dash', ['dashboard_author']);
+  const viewer = await ensureUser(request, 'uat_view', ['dashboard_viewer']);
 
   // 3) 资源文件
   const sales = await request.post('/api/resources/files', {
@@ -108,6 +116,16 @@ setup('准备 UAT 基础数据', async ({ request }) => {
   });
   expect(dash.status(), '创建 UAT 仪表板').toBe(201);
   const dashboardId = (await dash.json()).id as string;
+
+  // 将销售看板共享给仪表板作者（编辑）和查看者（只读），便于多角色用例访问
+  const shareDash = await request.post(`/api/dashboards/${dashboardId}/shares`, {
+    data: { userId: dashAuthor.id, permission: 'edit' },
+  });
+  expect(shareDash.status(), '共享看板给仪表板作者').toBe(201);
+  const shareView = await request.post(`/api/dashboards/${dashboardId}/shares`, {
+    data: { userId: viewer.id, permission: 'view' },
+  });
+  expect(shareView.status(), '共享看板给查看者').toBe(201);
 
   const emptyDash = await request.post('/api/dashboards', {
     data: {

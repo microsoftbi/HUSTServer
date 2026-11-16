@@ -1,0 +1,1136 @@
+{
+  "meta": {
+    "system": "HUSTServer 个人数据工作台",
+    "type": "UAT（黑盒验收测试）",
+    "startedAt": "2026-11-15T17:07:18.505Z",
+    "finishedAt": "2026-11-15T17:07:22.357Z",
+    "durationSec": 4,
+    "gitSha": "7c39626",
+    "node": "v22.23.0",
+    "platform": "darwin arm64",
+    "port": 51325,
+    "baseDir": "/var/folders/xz/x9vj_6q94hsbfv7d7d9x982w0000gn/T/hustserver-uat-1794762438505",
+    "adminUser": "admin",
+    "serverEntry": "apps/server/dist/index.js（当前工作区构建）"
+  },
+  "summary": {
+    "total": 111,
+    "pass": 110,
+    "fail": 1,
+    "passRate": "99.1%"
+  },
+  "moduleSummary": {
+    "M01 基础服务": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "M02 认证与会话": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "M03 用户管理与 RBAC": {
+      "total": 13,
+      "pass": 13,
+      "fail": 0
+    },
+    "M04 资源库": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "M05 数据模型": {
+      "total": 11,
+      "pass": 11,
+      "fail": 0
+    },
+    "M06 工作流与运行": {
+      "total": 14,
+      "pass": 13,
+      "fail": 1
+    },
+    "M07 Job": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "M08 调度": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "M09 仪表板": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "M10 数据探索": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "M11 连接管理": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "M12 数据查询安全": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "M13 输出路径安全": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "M14 AI 助手": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "M15 系统审计": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "M16 主页概览": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "M17 系统设置": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "M18 桌面端": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "M19 通知与偏好": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "M20 清理": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "results": [
+    {
+      "id": "UAT-01-01",
+      "module": "M01 基础服务",
+      "name": "健康检查 GET /api/health",
+      "status": "pass",
+      "detail": "status=ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-01-02",
+      "module": "M01 基础服务",
+      "name": "SPA 首页可访问（前端产物已挂载）",
+      "status": "pass",
+      "detail": "200 text/html",
+      "ms": 4
+    },
+    {
+      "id": "UAT-01-03",
+      "module": "M01 基础服务",
+      "name": "API 404 统一 JSON 回退",
+      "status": "pass",
+      "detail": "404 not_found",
+      "ms": 3
+    },
+    {
+      "id": "UAT-02-01",
+      "module": "M02 认证与会话",
+      "name": "admin 使用正确密码登录 DEV",
+      "status": "pass",
+      "detail": "roles=admin caps=9 项",
+      "ms": 62
+    },
+    {
+      "id": "UAT-02-02",
+      "module": "M02 认证与会话",
+      "name": "GET /api/auth/me 返回当前用户",
+      "status": "pass",
+      "detail": "username=admin",
+      "ms": 2
+    },
+    {
+      "id": "UAT-02-03",
+      "module": "M02 认证与会话",
+      "name": "错误密码登录被拒（401）",
+      "status": "pass",
+      "detail": "401",
+      "ms": 49
+    },
+    {
+      "id": "UAT-02-04",
+      "module": "M02 认证与会话",
+      "name": "不存在用户登录被拒（401）",
+      "status": "pass",
+      "detail": "401",
+      "ms": 2
+    },
+    {
+      "id": "UAT-02-05",
+      "module": "M02 认证与会话",
+      "name": "未登录访问受保护接口（401）",
+      "status": "pass",
+      "detail": "401",
+      "ms": 2
+    },
+    {
+      "id": "UAT-02-06",
+      "module": "M02 认证与会话",
+      "name": "非法环境值被参数校验拦截（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 1
+    },
+    {
+      "id": "UAT-02-07",
+      "module": "M02 认证与会话",
+      "name": "退出登录",
+      "status": "pass",
+      "detail": "logout ok，会话已失效",
+      "ms": 55
+    },
+    {
+      "id": "UAT-03-01",
+      "module": "M03 用户管理与 RBAC",
+      "name": "创建 workflow_author 用户",
+      "status": "pass",
+      "detail": "id=b3oZdtjTpXUv",
+      "ms": 49
+    },
+    {
+      "id": "UAT-03-02",
+      "module": "M03 用户管理与 RBAC",
+      "name": "创建 dashboard_viewer 用户",
+      "status": "pass",
+      "detail": "id=o2YwOPPUrAyA",
+      "ms": 51
+    },
+    {
+      "id": "UAT-03-03",
+      "module": "M03 用户管理与 RBAC",
+      "name": "创建临时用户（供停用/删除用例）",
+      "status": "pass",
+      "detail": "id=s8ALJmSUAOMt",
+      "ms": 50
+    },
+    {
+      "id": "UAT-03-04",
+      "module": "M03 用户管理与 RBAC",
+      "name": "重复用户名被拒（4xx）",
+      "status": "pass",
+      "detail": "HTTP 409",
+      "ms": 2
+    },
+    {
+      "id": "UAT-03-05",
+      "module": "M03 用户管理与 RBAC",
+      "name": "弱密码（<8 位）被拒（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 2
+    },
+    {
+      "id": "UAT-03-06",
+      "module": "M03 用户管理与 RBAC",
+      "name": "用户列表包含全部用户",
+      "status": "pass",
+      "detail": "共 4 个用户",
+      "ms": 2
+    },
+    {
+      "id": "UAT-03-07",
+      "module": "M03 用户管理与 RBAC",
+      "name": "修改用户角色（viewer → dashboard_author）",
+      "status": "pass",
+      "detail": "roles=[dashboard_author]",
+      "ms": 4
+    },
+    {
+      "id": "UAT-03-08",
+      "module": "M03 用户管理与 RBAC",
+      "name": "重置用户密码并可登录",
+      "status": "pass",
+      "detail": "新密码登录成功",
+      "ms": 98
+    },
+    {
+      "id": "UAT-03-09",
+      "module": "M03 用户管理与 RBAC",
+      "name": "停用用户后登录被拒（401）",
+      "status": "pass",
+      "detail": "401 已禁用",
+      "ms": 4
+    },
+    {
+      "id": "UAT-03-10",
+      "module": "M03 用户管理与 RBAC",
+      "name": "禁止停用当前登录的自己（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 4
+    },
+    {
+      "id": "UAT-03-11",
+      "module": "M03 用户管理与 RBAC",
+      "name": "viewer 访问管理接口被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 51
+    },
+    {
+      "id": "UAT-03-12",
+      "module": "M03 用户管理与 RBAC",
+      "name": "workflow_author 创建仪表板被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 58
+    },
+    {
+      "id": "UAT-03-13",
+      "module": "M03 用户管理与 RBAC",
+      "name": "删除用户",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-01",
+      "module": "M04 资源库",
+      "name": "上传 CSV 到资源库根目录",
+      "status": "pass",
+      "detail": "size=186B",
+      "ms": 6
+    },
+    {
+      "id": "UAT-04-02",
+      "module": "M04 资源库",
+      "name": "上传非表格文件被拒（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-03",
+      "module": "M04 资源库",
+      "name": "上传第二份 CSV（供移动/删除用例）",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-04",
+      "module": "M04 资源库",
+      "name": "新建文件夹",
+      "status": "pass",
+      "detail": "uat_folder 已创建",
+      "ms": 6
+    },
+    {
+      "id": "UAT-04-05",
+      "module": "M04 资源库",
+      "name": "资源列表包含上传的文件",
+      "status": "pass",
+      "detail": "entries=3",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-06",
+      "module": "M04 资源库",
+      "name": "资源树（递归文件清单）",
+      "status": "pass",
+      "detail": "files=2",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-07",
+      "module": "M04 资源库",
+      "name": "下载资源内容一致",
+      "status": "pass",
+      "detail": "186 字节一致",
+      "ms": 2
+    },
+    {
+      "id": "UAT-04-08",
+      "module": "M04 资源库",
+      "name": "移动文件到文件夹并移回",
+      "status": "pass",
+      "detail": "移动/移回成功",
+      "ms": 7
+    },
+    {
+      "id": "UAT-04-09",
+      "module": "M04 资源库",
+      "name": "删除资源文件",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 3
+    },
+    {
+      "id": "UAT-04-10",
+      "module": "M04 资源库",
+      "name": "viewer 上传资源被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 2
+    },
+    {
+      "id": "UAT-05-01",
+      "module": "M05 数据模型",
+      "name": "从资源库 CSV 创建模型",
+      "status": "pass",
+      "detail": "12 行 × 4 列",
+      "ms": 49
+    },
+    {
+      "id": "UAT-05-02",
+      "module": "M05 数据模型",
+      "name": "模型列表",
+      "status": "pass",
+      "detail": "items=1",
+      "ms": 2
+    },
+    {
+      "id": "UAT-05-03",
+      "module": "M05 数据模型",
+      "name": "查询模型数据（limit 生效）",
+      "status": "pass",
+      "detail": "rows=5",
+      "ms": 4
+    },
+    {
+      "id": "UAT-05-04",
+      "module": "M05 数据模型",
+      "name": "模型统计（stats）",
+      "status": "pass",
+      "detail": "rowCount=12",
+      "ms": 6
+    },
+    {
+      "id": "UAT-05-05",
+      "module": "M05 数据模型",
+      "name": "透视表（pivot）",
+      "status": "pass",
+      "detail": "按 region 分组成功",
+      "ms": 4
+    },
+    {
+      "id": "UAT-05-06",
+      "module": "M05 数据模型",
+      "name": "聚合查询（aggregate）",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 3
+    },
+    {
+      "id": "UAT-05-07",
+      "module": "M05 数据模型",
+      "name": "去重值（distinct）",
+      "status": "pass",
+      "detail": "4 个区域",
+      "ms": 3
+    },
+    {
+      "id": "UAT-05-08",
+      "module": "M05 数据模型",
+      "name": "列类型配置（PUT column-config）",
+      "status": "pass",
+      "detail": "count=4",
+      "ms": 3
+    },
+    {
+      "id": "UAT-05-09",
+      "module": "M05 数据模型",
+      "name": "非法模型名被拒（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 2
+    },
+    {
+      "id": "UAT-05-10",
+      "module": "M05 数据模型",
+      "name": "模型重命名并改回",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 5
+    },
+    {
+      "id": "UAT-05-11",
+      "module": "M05 数据模型",
+      "name": "创建并删除临时模型",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 6
+    },
+    {
+      "id": "UAT-06-01",
+      "module": "M06 工作流与运行",
+      "name": "导入工作流（CSV→过滤→输出）",
+      "status": "pass",
+      "detail": "id=SxvsshlcWa8u",
+      "ms": 3
+    },
+    {
+      "id": "UAT-06-02",
+      "module": "M06 工作流与运行",
+      "name": "工作流列表",
+      "status": "pass",
+      "detail": "共 1 个",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-03",
+      "module": "M06 工作流与运行",
+      "name": "工作流详情（节点/边完整）",
+      "status": "pass",
+      "detail": "3 节点 2 边",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-04",
+      "module": "M06 工作流与运行",
+      "name": "更新工作流名称",
+      "status": "fail",
+      "detail": "更新：期望 HTTP 200，实际 400，body={\"error\":\"工作流缺少 name/nodes/edges\"}",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-05",
+      "module": "M06 工作流与运行",
+      "name": "触发运行（202 + runId）",
+      "status": "pass",
+      "detail": "runId=JdKYoNFZ4Ak_",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-06",
+      "module": "M06 工作流与运行",
+      "name": "运行至成功终态",
+      "status": "pass",
+      "detail": "success",
+      "ms": 505
+    },
+    {
+      "id": "UAT-06-07",
+      "module": "M06 工作流与运行",
+      "name": "全部节点成功且过滤行数正确（7/12）",
+      "status": "pass",
+      "detail": "3 节点 success，过滤 12→7 行",
+      "ms": 4
+    },
+    {
+      "id": "UAT-06-08",
+      "module": "M06 工作流与运行",
+      "name": "运行日志（游标拉取）",
+      "status": "pass",
+      "detail": "items=12",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-09",
+      "module": "M06 工作流与运行",
+      "name": "日志增量拉取不重复",
+      "status": "pass",
+      "detail": "first=12 条，增量=0 条",
+      "ms": 4
+    },
+    {
+      "id": "UAT-06-10",
+      "module": "M06 工作流与运行",
+      "name": "节点数据预览（preview）",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 3
+    },
+    {
+      "id": "UAT-06-11",
+      "module": "M06 工作流与运行",
+      "name": "SSE 事件流实时推送",
+      "status": "pass",
+      "detail": "收到事件：done",
+      "ms": 210
+    },
+    {
+      "id": "UAT-06-12",
+      "module": "M06 工作流与运行",
+      "name": "运行历史列表",
+      "status": "pass",
+      "detail": "total=2",
+      "ms": 2
+    },
+    {
+      "id": "UAT-06-13",
+      "module": "M06 工作流与运行",
+      "name": "上传工作流节点文件",
+      "status": "pass",
+      "detail": "stored=1794762441173_wf-orders.csv",
+      "ms": 4
+    },
+    {
+      "id": "UAT-06-14",
+      "module": "M06 工作流与运行",
+      "name": "输出文件真实落盘且内容正确",
+      "status": "pass",
+      "detail": "outputs/SxvsshlcWa8u/JdKYoNFZ4Ak_/out.csv（8 行）",
+      "ms": 0
+    },
+    {
+      "id": "UAT-07-01",
+      "module": "M07 Job",
+      "name": "创建 Job（单工作流步骤）",
+      "status": "pass",
+      "detail": "id=TCdR4-bk4zO2",
+      "ms": 4
+    },
+    {
+      "id": "UAT-07-02",
+      "module": "M07 Job",
+      "name": "手动触发 Job（202）",
+      "status": "pass",
+      "detail": "jobRunId=n51AHWWbf-eE",
+      "ms": 4
+    },
+    {
+      "id": "UAT-07-03",
+      "module": "M07 Job",
+      "name": "Job 运行至成功终态",
+      "status": "pass",
+      "detail": "success",
+      "ms": 506
+    },
+    {
+      "id": "UAT-07-04",
+      "module": "M07 Job",
+      "name": "Job 步骤结果明细",
+      "status": "pass",
+      "detail": "steps=1 {\"id\":\"zDqDBWghY1QX\",\"job_run_id\":\"n51AHWWbf-eE\",\"step_id\":null,\"node_key\":\"n_wA…",
+      "ms": 3
+    },
+    {
+      "id": "UAT-07-05",
+      "module": "M07 Job",
+      "name": "Job 运行历史",
+      "status": "pass",
+      "detail": "total=1",
+      "ms": 3
+    },
+    {
+      "id": "UAT-07-06",
+      "module": "M07 Job",
+      "name": "全局 Job 运行列表",
+      "status": "pass",
+      "detail": "total=1",
+      "ms": 4
+    },
+    {
+      "id": "UAT-07-07",
+      "module": "M07 Job",
+      "name": "导出 Job 定义",
+      "status": "pass",
+      "detail": "396 字节",
+      "ms": 3
+    },
+    {
+      "id": "UAT-07-08",
+      "module": "M07 Job",
+      "name": "删除 Job",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 4
+    },
+    {
+      "id": "UAT-08-01",
+      "module": "M08 调度",
+      "name": "创建每日调度（含 nextRunAt）",
+      "status": "pass",
+      "detail": "nextRunAt=1794844740000",
+      "ms": 34
+    },
+    {
+      "id": "UAT-08-02",
+      "module": "M08 调度",
+      "name": "调度列表",
+      "status": "pass",
+      "detail": "items=1",
+      "ms": 4
+    },
+    {
+      "id": "UAT-08-03",
+      "module": "M08 调度",
+      "name": "停用调度（enabled=0）",
+      "status": "pass",
+      "detail": "enabled=0",
+      "ms": 6
+    },
+    {
+      "id": "UAT-08-04",
+      "module": "M08 调度",
+      "name": "重新启用调度（enabled=1）",
+      "status": "pass",
+      "detail": "enabled=1",
+      "ms": 4
+    },
+    {
+      "id": "UAT-08-05",
+      "module": "M08 调度",
+      "name": "删除调度",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-01",
+      "module": "M09 仪表板",
+      "name": "创建仪表板",
+      "status": "pass",
+      "detail": "id=xS9POaAgJmxm",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-02",
+      "module": "M09 仪表板",
+      "name": "仪表板列表（admin）",
+      "status": "pass",
+      "detail": "共 1 个",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-03",
+      "module": "M09 仪表板",
+      "name": "仪表板详情（payload 完整）",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-04",
+      "module": "M09 仪表板",
+      "name": "更新仪表板名称",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 4
+    },
+    {
+      "id": "UAT-09-05",
+      "module": "M09 仪表板",
+      "name": "共享仪表板给 viewer",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-06",
+      "module": "M09 仪表板",
+      "name": "viewer 可见共享的仪表板（permission=view）",
+      "status": "pass",
+      "detail": "permission=view",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-07",
+      "module": "M09 仪表板",
+      "name": "viewer 查看共享仪表板详情（200）",
+      "status": "pass",
+      "detail": "200",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-08",
+      "module": "M09 仪表板",
+      "name": "viewer 编辑仪表板被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 2
+    },
+    {
+      "id": "UAT-09-09",
+      "module": "M09 仪表板",
+      "name": "viewer 创建仪表板被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 1
+    },
+    {
+      "id": "UAT-09-10",
+      "module": "M09 仪表板",
+      "name": "删除仪表板",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-10-01",
+      "module": "M10 数据探索",
+      "name": "探索页模型列表",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-10-02",
+      "module": "M10 数据探索",
+      "name": "模型 SQL 查询（聚合）",
+      "status": "pass",
+      "detail": "rows=4",
+      "ms": 2
+    },
+    {
+      "id": "UAT-10-03",
+      "module": "M10 数据探索",
+      "name": "探索页 DROP 语句被拒（400）",
+      "status": "pass",
+      "detail": "400（sqlGuard 拦截）",
+      "ms": 0
+    },
+    {
+      "id": "UAT-10-04",
+      "module": "M10 数据探索",
+      "name": "多语句注入被拒（400）",
+      "status": "pass",
+      "detail": "400",
+      "ms": 2
+    },
+    {
+      "id": "UAT-10-05",
+      "module": "M10 数据探索",
+      "name": "查询不存在的表（优雅报错 4xx）",
+      "status": "pass",
+      "detail": "HTTP 400",
+      "ms": 4
+    },
+    {
+      "id": "UAT-11-01",
+      "module": "M11 连接管理",
+      "name": "创建连接（密码加密存储、返回掩码）",
+      "status": "pass",
+      "detail": "密码已掩码",
+      "ms": 3
+    },
+    {
+      "id": "UAT-11-02",
+      "module": "M11 连接管理",
+      "name": "连接列表",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-11-03",
+      "module": "M11 连接管理",
+      "name": "测试连接（不可达时优雅返回 ok=false）",
+      "status": "pass",
+      "detail": "ok=false（未崩溃）",
+      "ms": 2
+    },
+    {
+      "id": "UAT-11-04",
+      "module": "M11 连接管理",
+      "name": "viewer 创建连接被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-01",
+      "module": "M12 数据查询安全",
+      "name": "SELECT 查询在连接不可达时优雅失败",
+      "status": "pass",
+      "detail": "HTTP 400（连接失败被捕获）",
+      "ms": 5
+    },
+    {
+      "id": "UAT-12-02",
+      "module": "M12 数据查询安全",
+      "name": "DELETE 语句被只读校验拦截（400）",
+      "status": "pass",
+      "detail": "400 已拦截",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-03",
+      "module": "M12 数据查询安全",
+      "name": "注释伪装的 DROP 被拦截（400）",
+      "status": "pass",
+      "detail": "400 已拦截",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-04",
+      "module": "M12 数据查询安全",
+      "name": "字符串字面量含 DELETE 不误报",
+      "status": "pass",
+      "detail": "未被误报（进入连接阶段）",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-05",
+      "module": "M12 数据查询安全",
+      "name": "aggregate 接口注入 INSERT 被拦截（400）",
+      "status": "pass",
+      "detail": "400 已拦截",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-06",
+      "module": "M12 数据查询安全",
+      "name": "distinct 接口注入 TRUNCATE 被拦截（400）",
+      "status": "pass",
+      "detail": "400 已拦截",
+      "ms": 1
+    },
+    {
+      "id": "UAT-12-07",
+      "module": "M12 数据查询安全",
+      "name": "表清单接口在连接不可达时优雅失败",
+      "status": "pass",
+      "detail": "HTTP 400",
+      "ms": 2
+    },
+    {
+      "id": "UAT-12-08",
+      "module": "M12 数据查询安全",
+      "name": "删除测试连接",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-13-01",
+      "module": "M13 输出路径安全",
+      "name": "恶意工作流绝对路径输出被拒且不落盘",
+      "status": "pass",
+      "detail": "运行 error，目标文件未创建",
+      "ms": 515
+    },
+    {
+      "id": "UAT-14-01",
+      "module": "M14 AI 助手",
+      "name": "助手状态接口（未配置时可用）",
+      "status": "pass",
+      "detail": "{\"configured\":false,\"apiBase\":\"https://api.deepseek.com\",\"model\":\"deepseek-chat\"}",
+      "ms": 1
+    },
+    {
+      "id": "UAT-15-01",
+      "module": "M15 系统审计",
+      "name": "审计日志列表（记录了此前操作）",
+      "status": "pass",
+      "detail": "total=44",
+      "ms": 2
+    },
+    {
+      "id": "UAT-15-02",
+      "module": "M15 系统审计",
+      "name": "按 action 过滤（login）",
+      "status": "pass",
+      "detail": "5 条登录审计",
+      "ms": 2
+    },
+    {
+      "id": "UAT-15-03",
+      "module": "M15 系统审计",
+      "name": "分页（offset 翻页）",
+      "status": "pass",
+      "detail": "翻页正常",
+      "ms": 3
+    },
+    {
+      "id": "UAT-16-01",
+      "module": "M16 主页概览",
+      "name": "近 7 天统计（结构与长度）",
+      "status": "pass",
+      "detail": "7×7 结构完整",
+      "ms": 2
+    },
+    {
+      "id": "UAT-17-01",
+      "module": "M17 系统设置",
+      "name": "读取系统设置",
+      "status": "pass",
+      "detail": "并发=2",
+      "ms": 0
+    },
+    {
+      "id": "UAT-17-02",
+      "module": "M17 系统设置",
+      "name": "修改并还原最大并发数",
+      "status": "pass",
+      "detail": "3→2 往返生效",
+      "ms": 6
+    },
+    {
+      "id": "UAT-17-03",
+      "module": "M17 系统设置",
+      "name": "非管理员读取设置被拒（403）",
+      "status": "pass",
+      "detail": "403",
+      "ms": 2
+    },
+    {
+      "id": "UAT-18-01",
+      "module": "M18 桌面端",
+      "name": "桌面端打包产物存在（信息性检查）",
+      "status": "pass",
+      "detail": "HUSTServer.app 存在",
+      "ms": 0
+    },
+    {
+      "id": "UAT-19-01",
+      "module": "M19 通知与偏好",
+      "name": "通知列表",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-19-02",
+      "module": "M19 通知与偏好",
+      "name": "界面偏好",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 2
+    },
+    {
+      "id": "UAT-20-01",
+      "module": "M20 清理",
+      "name": "删除 UAT 工作流",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 7
+    }
+  ],
+  "serverLogTail": [
+    "{\"level\":30,\"time\":1794762441178,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-25\",\"res\":{\"statusCode\":201},\"responseTime\":1.8715830000001006,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441180,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-26\",\"req\":{\"method\":\"POST\",\"url\":\"/api/jobs/TCdR4-bk4zO2/runs\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441184,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-26\",\"res\":{\"statusCode\":202},\"responseTime\":3.651416000000154,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441184,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-27\",\"req\":{\"method\":\"GET\",\"url\":\"/api/job-runs/n51AHWWbf-eE\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441184,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-27\",\"res\":{\"statusCode\":200},\"responseTime\":0.43404099999997925,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441688,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-28\",\"req\":{\"method\":\"GET\",\"url\":\"/api/job-runs/n51AHWWbf-eE\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441689,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-28\",\"res\":{\"statusCode\":200},\"responseTime\":1.1515000000003965,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441691,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-29\",\"req\":{\"method\":\"GET\",\"url\":\"/api/job-runs/n51AHWWbf-eE\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441692,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-29\",\"res\":{\"statusCode\":200},\"responseTime\":0.8042919999998048,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441693,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2a\",\"req\":{\"method\":\"GET\",\"url\":\"/api/jobs/TCdR4-bk4zO2/runs?limit=10&offset=0\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441694,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2a\",\"res\":{\"statusCode\":200},\"responseTime\":0.987999999999829,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441696,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2b\",\"req\":{\"method\":\"GET\",\"url\":\"/api/job-runs?limit=10&offset=0\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441698,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2b\",\"res\":{\"statusCode\":200},\"responseTime\":1.4276249999998072,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441700,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2c\",\"req\":{\"method\":\"GET\",\"url\":\"/api/jobs/TCdR4-bk4zO2/export\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441701,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2c\",\"res\":{\"statusCode\":200},\"responseTime\":1.5318339999998898,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441703,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2d\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/jobs/TCdR4-bk4zO2\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441706,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2d\",\"res\":{\"statusCode\":200},\"responseTime\":2.771291999999903,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441707,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2e\",\"req\":{\"method\":\"POST\",\"url\":\"/api/workflows/SxvsshlcWa8u/schedules\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441740,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2e\",\"res\":{\"statusCode\":201},\"responseTime\":32.13366700000006,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441741,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2f\",\"req\":{\"method\":\"GET\",\"url\":\"/api/workflows/SxvsshlcWa8u/schedules\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441743,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2f\",\"res\":{\"statusCode\":200},\"responseTime\":2.1608329999999114,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441745,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2g\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/schedules/jBfEztVsFymo\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441749,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2g\",\"res\":{\"statusCode\":200},\"responseTime\":3.8704999999999927,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441751,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2h\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/schedules/jBfEztVsFymo\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441753,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2h\",\"res\":{\"statusCode\":200},\"responseTime\":2.7099170000001322,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441755,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2i\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/schedules/jBfEztVsFymo\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441756,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2i\",\"res\":{\"statusCode\":200},\"responseTime\":0.678957999999966,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441757,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2j\",\"req\":{\"method\":\"POST\",\"url\":\"/api/dashboards\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441758,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2j\",\"res\":{\"statusCode\":201},\"responseTime\":0.8634580000002643,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441760,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2k\",\"req\":{\"method\":\"GET\",\"url\":\"/api/dashboards\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441760,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2k\",\"res\":{\"statusCode\":200},\"responseTime\":0.27300000000013824,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441761,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2l\",\"req\":{\"method\":\"GET\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441762,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2l\",\"res\":{\"statusCode\":200},\"responseTime\":0.4973330000002534,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441764,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2m\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441765,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2m\",\"res\":{\"statusCode\":200},\"responseTime\":1.1036250000001928,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441766,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2n\",\"req\":{\"method\":\"GET\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441766,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2n\",\"res\":{\"statusCode\":200},\"responseTime\":0.13516699999991033,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441768,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2o\",\"req\":{\"method\":\"POST\",\"url\":\"/api/dashboards/xS9POaAgJmxm/shares\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441769,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2o\",\"res\":{\"statusCode\":201},\"responseTime\":0.7005410000001575,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441770,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2p\",\"req\":{\"method\":\"GET\",\"url\":\"/api/dashboards\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441770,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2p\",\"res\":{\"statusCode\":200},\"responseTime\":0.21783300000015515,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441772,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2q\",\"req\":{\"method\":\"GET\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441772,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2q\",\"res\":{\"statusCode\":200},\"responseTime\":0.13974999999982174,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441773,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2r\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441773,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2r\",\"res\":{\"statusCode\":403},\"responseTime\":0.07766700000001947,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441775,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2s\",\"req\":{\"method\":\"POST\",\"url\":\"/api/dashboards\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441775,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2s\",\"res\":{\"statusCode\":403},\"responseTime\":0.060042000000066764,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441776,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2t\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/dashboards/xS9POaAgJmxm\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441777,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2t\",\"res\":{\"statusCode\":200},\"responseTime\":0.7080419999997503,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441778,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2u\",\"req\":{\"method\":\"GET\",\"url\":\"/api/explore/models\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441779,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2u\",\"res\":{\"statusCode\":200},\"responseTime\":0.5824579999998605,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441780,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2v\",\"req\":{\"method\":\"POST\",\"url\":\"/api/explore/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441781,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2v\",\"res\":{\"statusCode\":200},\"responseTime\":1.5532079999998132,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441781,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2w\",\"req\":{\"method\":\"POST\",\"url\":\"/api/explore/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441782,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2w\",\"res\":{\"statusCode\":400},\"responseTime\":0.14629100000001927,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441783,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2x\",\"req\":{\"method\":\"POST\",\"url\":\"/api/explore/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441783,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2x\",\"res\":{\"statusCode\":400},\"responseTime\":0.104750000000422,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441785,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2y\",\"req\":{\"method\":\"POST\",\"url\":\"/api/explore/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441787,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2y\",\"res\":{\"statusCode\":400},\"responseTime\":2.3378749999997126,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441789,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2z\",\"req\":{\"method\":\"POST\",\"url\":\"/api/connections\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441790,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-2z\",\"res\":{\"statusCode\":201},\"responseTime\":1.1192909999999756,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441791,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-30\",\"req\":{\"method\":\"GET\",\"url\":\"/api/connections\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441791,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-30\",\"res\":{\"statusCode\":200},\"responseTime\":0.18170799999961673,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441793,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-31\",\"req\":{\"method\":\"POST\",\"url\":\"/api/connections/BSwoFp3tmRrZ/test\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441793,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-31\",\"res\":{\"statusCode\":200},\"responseTime\":0.7264169999998558,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441795,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-32\",\"req\":{\"method\":\"POST\",\"url\":\"/api/connections\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441795,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-32\",\"res\":{\"statusCode\":403},\"responseTime\":0.0650420000001759,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441797,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-33\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441800,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-33\",\"res\":{\"statusCode\":400},\"responseTime\":2.6946250000000873,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441801,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-34\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441802,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-34\",\"res\":{\"statusCode\":400},\"responseTime\":0.22154200000022684,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441803,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-35\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441803,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-35\",\"res\":{\"statusCode\":400},\"responseTime\":0.11083400000006804,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441805,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-36\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/query\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441805,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-36\",\"res\":{\"statusCode\":400},\"responseTime\":0.39612499999975626,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441806,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-37\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/aggregate\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441806,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-37\",\"res\":{\"statusCode\":400},\"responseTime\":0.12445899999966059,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441808,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-38\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/distinct\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441808,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-38\",\"res\":{\"statusCode\":400},\"responseTime\":0.10545899999988251,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441809,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-39\",\"req\":{\"method\":\"POST\",\"url\":\"/api/data/tables\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441810,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-39\",\"res\":{\"statusCode\":400},\"responseTime\":0.3662500000000364,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441811,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3a\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/connections/BSwoFp3tmRrZ\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441812,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3a\",\"res\":{\"statusCode\":200},\"responseTime\":0.7232920000001286,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441814,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3b\",\"req\":{\"method\":\"POST\",\"url\":\"/api/workflows\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441815,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3b\",\"res\":{\"statusCode\":201},\"responseTime\":1.3430829999997513,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441817,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3c\",\"req\":{\"method\":\"POST\",\"url\":\"/api/workflows/WbJWC-feH8X8/runs\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441818,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3c\",\"res\":{\"statusCode\":202},\"responseTime\":1.1534160000001066,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762441819,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3d\",\"req\":{\"method\":\"GET\",\"url\":\"/api/runs/F4fVnE_5i29K\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762441819,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3d\",\"res\":{\"statusCode\":200},\"responseTime\":0.2876249999999345,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442322,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3e\",\"req\":{\"method\":\"GET\",\"url\":\"/api/runs/F4fVnE_5i29K\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442323,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3e\",\"res\":{\"statusCode\":200},\"responseTime\":0.6661249999997381,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442325,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3f\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/workflows/WbJWC-feH8X8\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442327,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3f\",\"res\":{\"statusCode\":200},\"responseTime\":1.865291999999954,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442327,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3g\",\"req\":{\"method\":\"GET\",\"url\":\"/api/assistant/status\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442328,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3g\",\"res\":{\"statusCode\":200},\"responseTime\":0.24004199999990306,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442329,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3h\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/audit-logs?limit=5&offset=0\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442329,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3h\",\"res\":{\"statusCode\":200},\"responseTime\":0.7350839999999152,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442331,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3i\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/audit-logs?limit=50&action=login\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442332,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3i\",\"res\":{\"statusCode\":200},\"responseTime\":0.27454100000022663,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442333,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3j\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/audit-logs?limit=2&offset=0\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442333,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3j\",\"res\":{\"statusCode\":200},\"responseTime\":0.17987500000026557,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442335,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3k\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/audit-logs?limit=2&offset=2\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442335,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3k\",\"res\":{\"statusCode\":200},\"responseTime\":0.1544170000001941,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442337,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3l\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/overview?days=7\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442337,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3l\",\"res\":{\"statusCode\":200},\"responseTime\":0.6629580000003443,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442337,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3m\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/settings\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442338,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3m\",\"res\":{\"statusCode\":200},\"responseTime\":0.1299589999998716,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442339,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3n\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/admin/settings\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442340,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3n\",\"res\":{\"statusCode\":200},\"responseTime\":0.8020830000000387,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442341,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3o\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/settings\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442342,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3o\",\"res\":{\"statusCode\":200},\"responseTime\":0.094333000000006,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442343,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3p\",\"req\":{\"method\":\"PUT\",\"url\":\"/api/admin/settings\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442344,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3p\",\"res\":{\"statusCode\":200},\"responseTime\":0.44974999999976717,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442345,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3q\",\"req\":{\"method\":\"GET\",\"url\":\"/api/admin/settings\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442345,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3q\",\"res\":{\"statusCode\":403},\"responseTime\":0.38966700000037235,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442348,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3r\",\"req\":{\"method\":\"GET\",\"url\":\"/api/notifications\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442348,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3r\",\"res\":{\"statusCode\":200},\"responseTime\":0.35445800000024974,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442350,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3s\",\"req\":{\"method\":\"GET\",\"url\":\"/api/ui/preferences\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51328},\"msg\":\"incoming request\"}",
+    "{\"level\":30,\"time\":1794762442350,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3s\",\"res\":{\"statusCode\":200},\"responseTime\":0.1220829999997477,\"msg\":\"request completed\"}",
+    "{\"level\":30,\"time\":1794762442351,\"pid\":12347,\"hostname\":\"192.168.0.107\",\"reqId\":\"req-3t\",\"req\":{\"method\":\"DELETE\",\"url\":\"/api/workflows/SxvsshlcWa8u\",\"host\":\"127.0.0.1:51325\",\"remoteAddress\":\"127.0.0.1\",\"remotePort\":51329},\"msg\":\"incoming request\"}"
+  ]
+}

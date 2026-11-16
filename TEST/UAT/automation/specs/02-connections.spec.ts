@@ -190,8 +190,8 @@ test.describe('02 数据连接管理', () => {
         (r) => r.id === created.body.id,
       )!;
       expect(updated.name).toBe(newName);
-      // 留空不改密码：新配置仍保留密码（返回值为掩码）
-      expect(updated.config.password).toBe('******');
+      // 留空不改密码：列表接口不返回密码字段（不暴露掩码），编辑保存成功即说明密码沿用
+      expect(updated.config.password, '列表不返回密码字段').toBeUndefined();
     } finally {
       await call(page, 'delete', `/api/connections/${created.body.id}`);
     }

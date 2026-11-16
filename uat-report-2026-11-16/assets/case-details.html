@@ -1,0 +1,271 @@
+<details class="case-block">
+  <summary><span class="mod-name">M01 基础服务</span><span class="badge b-pass">3/3 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-01-01</td><td>健康检查 GET /api/health</td><td><span class="pill p-pass">通过</span></td><td class="evidence">status=ok</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-01-02</td><td>SPA 首页可访问（前端产物已挂载）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">200 text/html</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-01-03</td><td>API 404 统一 JSON 回退</td><td><span class="pill p-pass">通过</span></td><td class="evidence">404 not_found</td><td class="mono dim">1ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M02 认证与会话</span><span class="badge b-pass">7/7 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-02-01</td><td>admin 使用正确密码登录 DEV</td><td><span class="pill p-pass">通过</span></td><td class="evidence">roles=admin caps=9 项</td><td class="mono dim">49ms</td></tr>
+      <tr><td class="mono">UAT-02-02</td><td>GET /api/auth/me 返回当前用户</td><td><span class="pill p-pass">通过</span></td><td class="evidence">username=admin</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-02-03</td><td>错误密码登录被拒（401）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">401</td><td class="mono dim">49ms</td></tr>
+      <tr><td class="mono">UAT-02-04</td><td>不存在用户登录被拒（401）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">401</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-02-05</td><td>未登录访问受保护接口（401）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">401</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-02-06</td><td>非法环境值被参数校验拦截（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-02-07</td><td>退出登录</td><td><span class="pill p-pass">通过</span></td><td class="evidence">logout ok，会话已失效</td><td class="mono dim">53ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M03 用户管理与 RBAC</span><span class="badge b-pass">13/13 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-03-01</td><td>创建 workflow_author 用户</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=I2iqPbylfyJA</td><td class="mono dim">49ms</td></tr>
+      <tr><td class="mono">UAT-03-02</td><td>创建 dashboard_viewer 用户</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=N2M3TlcxPqi0</td><td class="mono dim">49ms</td></tr>
+      <tr><td class="mono">UAT-03-03</td><td>创建临时用户（供停用/删除用例）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=vZ_gRRh6nQPU</td><td class="mono dim">49ms</td></tr>
+      <tr><td class="mono">UAT-03-04</td><td>重复用户名被拒（4xx）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">HTTP 409</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-03-05</td><td>弱密码（&lt;8 位）被拒（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-03-06</td><td>用户列表包含全部用户</td><td><span class="pill p-pass">通过</span></td><td class="evidence">共 4 个用户</td><td class="mono dim">1ms</td></tr>
+      <tr><td class="mono">UAT-03-07</td><td>修改用户角色（viewer → dashboard_author）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">roles=[dashboard_author]</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-03-08</td><td>重置用户密码并可登录</td><td><span class="pill p-pass">通过</span></td><td class="evidence">新密码登录成功</td><td class="mono dim">99ms</td></tr>
+      <tr><td class="mono">UAT-03-09</td><td>停用用户后登录被拒（401）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">401 已禁用</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-03-10</td><td>禁止停用当前登录的自己（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-03-11</td><td>viewer 访问管理接口被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">52ms</td></tr>
+      <tr><td class="mono">UAT-03-12</td><td>workflow_author 创建仪表板被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">65ms</td></tr>
+      <tr><td class="mono">UAT-03-13</td><td>删除用户</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">7ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M04 资源库</span><span class="badge b-pass">10/10 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-04-01</td><td>上传 CSV 到资源库根目录</td><td><span class="pill p-pass">通过</span></td><td class="evidence">size=186B</td><td class="mono dim">7ms</td></tr>
+      <tr><td class="mono">UAT-04-02</td><td>上传非表格文件被拒（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-04-03</td><td>上传第二份 CSV（供移动/删除用例）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-04-04</td><td>新建文件夹</td><td><span class="pill p-pass">通过</span></td><td class="evidence">uat_folder 已创建</td><td class="mono dim">7ms</td></tr>
+      <tr><td class="mono">UAT-04-05</td><td>资源列表包含上传的文件</td><td><span class="pill p-pass">通过</span></td><td class="evidence">entries=10</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-04-06</td><td>资源树（递归文件清单）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">files=17</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-04-07</td><td>下载资源内容一致</td><td><span class="pill p-pass">通过</span></td><td class="evidence">186 字节一致</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-04-08</td><td>移动文件到文件夹并移回</td><td><span class="pill p-pass">通过</span></td><td class="evidence">移动/移回成功</td><td class="mono dim">7ms</td></tr>
+      <tr><td class="mono">UAT-04-09</td><td>删除资源文件</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-04-10</td><td>viewer 上传资源被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M05 数据模型</span><span class="badge b-pass">11/11 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-05-01</td><td>从资源库 CSV 创建模型</td><td><span class="pill p-pass">通过</span></td><td class="evidence">12 行 × 4 列</td><td class="mono dim">80ms</td></tr>
+      <tr><td class="mono">UAT-05-02</td><td>模型列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">items=7</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-05-03</td><td>查询模型数据（limit 生效）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">rows=5</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-05-04</td><td>模型统计（stats）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">rowCount=12</td><td class="mono dim">6ms</td></tr>
+      <tr><td class="mono">UAT-05-05</td><td>透视表（pivot）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">按 region 分组成功</td><td class="mono dim">6ms</td></tr>
+      <tr><td class="mono">UAT-05-06</td><td>聚合查询（aggregate）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-05-07</td><td>去重值（distinct）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">4 个区域</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-05-08</td><td>列类型配置（PUT column-config）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">count=4</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-05-09</td><td>非法模型名被拒（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">1ms</td></tr>
+      <tr><td class="mono">UAT-05-10</td><td>模型重命名并改回</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-05-11</td><td>创建并删除临时模型</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">7ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M06 工作流与运行</span><span class="badge b-pass">14/14 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-06-01</td><td>导入工作流（CSV→过滤→输出）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=AY6zJLIrWOYn</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-06-02</td><td>工作流列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">共 8 个</td><td class="mono dim">1ms</td></tr>
+      <tr><td class="mono">UAT-06-03</td><td>工作流详情（节点/边完整）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">3 节点 2 边</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-06-04</td><td>更新工作流名称（完整工作流体）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-06-05</td><td>触发运行（202 + runId）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">runId=-CUx5Z9nVhdS</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-06-06</td><td>运行至成功终态</td><td><span class="pill p-pass">通过</span></td><td class="evidence">success</td><td class="mono dim">507ms</td></tr>
+      <tr><td class="mono">UAT-06-07</td><td>全部节点成功且过滤行数正确（7/12）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">3 节点 success，过滤 12→7 行</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-06-08</td><td>运行日志（游标拉取）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">items=12</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-06-09</td><td>日志增量拉取不重复</td><td><span class="pill p-pass">通过</span></td><td class="evidence">first=12 条，增量=0 条</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-06-10</td><td>节点数据预览（preview）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-06-11</td><td>SSE 事件流实时推送</td><td><span class="pill p-pass">通过</span></td><td class="evidence">收到事件：done</td><td class="mono dim">209ms</td></tr>
+      <tr><td class="mono">UAT-06-12</td><td>运行历史列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">total=2</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-06-13</td><td>上传工作流节点文件</td><td><span class="pill p-pass">通过</span></td><td class="evidence">stored=1794763951980_uat_wf-orders.csv</td><td class="mono dim">6ms</td></tr>
+      <tr><td class="mono">UAT-06-14</td><td>输出文件真实落盘且内容正确</td><td><span class="pill p-pass">通过</span></td><td class="evidence">outputs/AY6zJLIrWOYn/-CUx5Z9nVhdS/out.csv（8 行）</td><td class="mono dim">0ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M07 Job</span><span class="badge b-pass">8/8 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-07-01</td><td>创建 Job（单工作流步骤）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=-Ixv3VDrBS3c</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-07-02</td><td>手动触发 Job（202）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">jobRunId=tenzUod1H6Iu</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-07-03</td><td>Job 运行至成功终态</td><td><span class="pill p-pass">通过</span></td><td class="evidence">success</td><td class="mono dim">509ms</td></tr>
+      <tr><td class="mono">UAT-07-04</td><td>Job 步骤结果明细</td><td><span class="pill p-pass">通过</span></td><td class="evidence">steps=1 {&quot;id&quot;:&quot;LaltbSJaFlMM&quot;,&quot;job_run_id&quot;:&quot;tenzUod1H6Iu&quot;,&quot;step_id&quot;:null,&quot;seq&quot;:0,&quot;type&quot;:&quot;…</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-07-05</td><td>Job 运行历史</td><td><span class="pill p-pass">通过</span></td><td class="evidence">total=1</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-07-06</td><td>全局 Job 运行列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">total=13</td><td class="mono dim">1ms</td></tr>
+      <tr><td class="mono">UAT-07-07</td><td>导出 Job 定义</td><td><span class="pill p-pass">通过</span></td><td class="evidence">399 字节</td><td class="mono dim">5ms</td></tr>
+      <tr><td class="mono">UAT-07-08</td><td>删除 Job</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">5ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M08 调度</span><span class="badge b-pass">5/5 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-08-01</td><td>创建每日调度（含 nextRunAt）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">nextRunAt=1794844740000</td><td class="mono dim">16ms</td></tr>
+      <tr><td class="mono">UAT-08-02</td><td>调度列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">items=1</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-08-03</td><td>停用调度（enabled=0）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">enabled=0</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-08-04</td><td>重新启用调度（enabled=1）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">enabled=1</td><td class="mono dim">6ms</td></tr>
+      <tr><td class="mono">UAT-08-05</td><td>删除调度</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">3ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M09 仪表板</span><span class="badge b-pass">10/10 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-09-01</td><td>创建仪表板</td><td><span class="pill p-pass">通过</span></td><td class="evidence">id=G36aMoiiICkK</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-09-02</td><td>仪表板列表（admin）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">共 6 个</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-03</td><td>仪表板详情（payload 完整）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-04</td><td>更新仪表板名称</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-09-05</td><td>共享仪表板给 viewer</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-09-06</td><td>viewer 可见共享的仪表板（permission=view）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">permission=view</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-07</td><td>viewer 查看共享仪表板详情（200）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">200</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-08</td><td>viewer 编辑仪表板被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-09</td><td>viewer 创建仪表板被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-09-10</td><td>删除仪表板</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M10 数据探索</span><span class="badge b-pass">5/5 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-10-01</td><td>探索页模型列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-10-02</td><td>模型 SQL 查询（聚合）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">rows=4</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-10-03</td><td>探索页 DROP 语句被拒（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400（sqlGuard 拦截）</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-10-04</td><td>多语句注入被拒（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-10-05</td><td>查询不存在的表（优雅报错 4xx）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">HTTP 400</td><td class="mono dim">4ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M11 连接管理</span><span class="badge b-pass">4/4 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-11-01</td><td>创建连接（密码加密存储、返回掩码）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">密码已掩码</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-11-02</td><td>连接列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-11-03</td><td>测试连接（不可达时优雅返回 ok=false）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok=false（未崩溃）</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-11-04</td><td>viewer 创建连接被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M12 数据查询安全</span><span class="badge b-pass">8/8 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-12-01</td><td>SELECT 查询在连接不可达时优雅失败</td><td><span class="pill p-pass">通过</span></td><td class="evidence">HTTP 400（连接失败被捕获）</td><td class="mono dim">4ms</td></tr>
+      <tr><td class="mono">UAT-12-02</td><td>DELETE 语句被只读校验拦截（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400 已拦截</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-12-03</td><td>注释伪装的 DROP 被拦截（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400 已拦截</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-12-04</td><td>字符串字面量含 DELETE 不误报</td><td><span class="pill p-pass">通过</span></td><td class="evidence">未被误报（进入连接阶段）</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-12-05</td><td>aggregate 接口注入 INSERT 被拦截（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400 已拦截</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-12-06</td><td>distinct 接口注入 TRUNCATE 被拦截（400）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">400 已拦截</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-12-07</td><td>表清单接口在连接不可达时优雅失败</td><td><span class="pill p-pass">通过</span></td><td class="evidence">HTTP 400</td><td class="mono dim">3ms</td></tr>
+      <tr><td class="mono">UAT-12-08</td><td>删除测试连接</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M13 输出路径安全</span><span class="badge b-pass">1/1 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-13-01</td><td>恶意工作流绝对路径输出被拒且不落盘</td><td><span class="pill p-pass">通过</span></td><td class="evidence">运行 error，目标文件未创建</td><td class="mono dim">520ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M14 AI 助手</span><span class="badge b-pass">1/1 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-14-01</td><td>助手状态接口（未配置时可用）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">{&quot;configured&quot;:false,&quot;apiBase&quot;:&quot;https://ark.cn-beijing.volces.com/api/plan/v3&quot;,&quot;model&quot;:&quot;deepseek-v4.1…</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M15 系统审计</span><span class="badge b-pass">3/3 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-15-01</td><td>审计日志列表（记录了此前操作）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">total=2080</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-15-02</td><td>按 action 过滤（login）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">50 条登录审计</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-15-03</td><td>分页（offset 翻页）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">翻页正常</td><td class="mono dim">4ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M16 主页概览</span><span class="badge b-pass">1/1 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-16-01</td><td>近 7 天统计（结构与长度）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">7×7 结构完整</td><td class="mono dim">3ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M17 系统设置</span><span class="badge b-pass">3/3 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-17-01</td><td>读取系统设置</td><td><span class="pill p-pass">通过</span></td><td class="evidence">并发=2</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-17-02</td><td>修改并还原最大并发数</td><td><span class="pill p-pass">通过</span></td><td class="evidence">3→2 往返生效</td><td class="mono dim">6ms</td></tr>
+      <tr><td class="mono">UAT-17-03</td><td>非管理员读取设置被拒（403）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">403</td><td class="mono dim">1ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M18 桌面端</span><span class="badge b-pass">1/1 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-18-01</td><td>桌面端打包产物存在（信息性检查）</td><td><span class="pill p-pass">通过</span></td><td class="evidence">HUSTServer.app 存在</td><td class="mono dim">0ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M19 通知与偏好</span><span class="badge b-pass">2/2 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-19-01</td><td>通知列表</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+      <tr><td class="mono">UAT-19-02</td><td>界面偏好</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">2ms</td></tr>
+    </tbody>
+  </table></div>
+</details>
+<details class="case-block">
+  <summary><span class="mod-name">M20 清理</span><span class="badge b-pass">1/1 通过</span></summary>
+  <div class="table-wrap"><table class="case-table">
+    <thead><tr><th>用例</th><th>名称</th><th>结果</th><th>证据 / 说明</th><th>耗时</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">UAT-20-01</td><td>删除 UAT 工作流</td><td><span class="pill p-pass">通过</span></td><td class="evidence">ok</td><td class="mono dim">4ms</td></tr>
+    </tbody>
+  </table></div>
+</details>

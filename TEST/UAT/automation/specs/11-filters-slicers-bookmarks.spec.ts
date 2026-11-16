@@ -11,8 +11,6 @@ import { seed } from '../support/seed.js';
  * - 页面侧断言依赖真实渲染结果（表格行、KPI 数值、切片器选项、窗格列表等）。
  */
 
-test.describe.configure({ timeout: 90_000 });
-
 type Json = any;
 
 const DEFAULT_SLICER_STATE = () => ({
@@ -254,6 +252,7 @@ async function selectOptionById(page: Page, id: string, option: string): Promise
 }
 
 test.describe('11 筛选器 / 切片器 / 书签 / 选择窗格', () => {
+  test.describe.configure({ timeout: 90_000 });
   let createdId: string | null = null;
 
   test.beforeEach(async ({ page }) => {

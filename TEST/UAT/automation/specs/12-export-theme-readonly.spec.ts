@@ -10,8 +10,6 @@ import { seed } from '../support/seed.js';
  * - 需要落库的用例创建临时仪表板并在结束时删除，避免污染共享数据。
  */
 
-test.describe.configure({ timeout: 90_000 });
-
 const SCRATCH_DASHBOARD_PAYLOAD = {
   version: 2,
   dashboards: [{ id: 'p1', name: '页面 1', widgets: [] }],
@@ -103,6 +101,7 @@ function salesWidget(page: Page) {
 }
 
 test.describe('12 导出 / 主题 / 只读预览', () => {
+  test.describe.configure({ timeout: 90_000 });
   test('UAT-EXP-001 导出页面 PNG', async ({ page }, info) => {
     await openSalesEditor(page);
     await shot(page, info, 'UAT-EXP-001', '导出前画布');
