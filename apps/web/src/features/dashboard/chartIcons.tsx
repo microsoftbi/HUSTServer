@@ -286,6 +286,84 @@ export const CHART_ICONS: Record<
     </Svg>
   ),
 
+  // 仪表盘（半环 + 指针 + 中心刻度）
+  gauge: (p) => (
+    <Svg {...p}>
+      <path
+        d="M4 17 A8.5 8.5 0 0 1 20 17"
+        fill="none"
+        stroke={C.gray}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeOpacity="0.45"
+      />
+      <path
+        d="M4 17 A8.5 8.5 0 0 1 13.5 8.7"
+        fill="none"
+        stroke={C.blue}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13.5 8.7 A8.5 8.5 0 0 1 20 17"
+        fill="none"
+        stroke={C.orange}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <line
+        x1="12"
+        y1="17"
+        x2="15.5"
+        y2="11.5"
+        stroke={C.navy}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="17" r="1.6" fill={C.navy} />
+    </Svg>
+  ),
+
+  // 日历（网格 + 高亮日期）
+  calendar: (p) => (
+    <Svg {...p}>
+      <rect
+        x="3.5"
+        y="5"
+        width="17"
+        height="15.5"
+        rx="1.8"
+        fill="none"
+        stroke={C.navy}
+        strokeWidth="1.4"
+      />
+      <line x1="3.5" y1="9.5" x2="20.5" y2="9.5" stroke={C.navy} strokeWidth="1.4" />
+      <line x1="8" y1="3" x2="8" y2="6.6" stroke={C.navy} strokeWidth="1.6" strokeLinecap="round" />
+      <line x1="16" y1="3" x2="16" y2="6.6" stroke={C.navy} strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="6.2" y="12" width="2.6" height="2.6" rx="0.6" fill={C.gray} fillOpacity="0.5" />
+      <rect x="10.7" y="12" width="2.6" height="2.6" rx="0.6" fill={C.blue} />
+      <rect x="15.2" y="12" width="2.6" height="2.6" rx="0.6" fill={C.gray} fillOpacity="0.5" />
+      <rect x="6.2" y="16" width="2.6" height="2.6" rx="0.6" fill={C.gray} fillOpacity="0.5" />
+      <rect x="10.7" y="16" width="2.6" height="2.6" rx="0.6" fill={C.gray} fillOpacity="0.5" />
+      <rect x="15.2" y="16" width="2.6" height="2.6" rx="0.6" fill={C.orange} />
+    </Svg>
+  ),
+
+  // 甘特图（任务条 + 进度）
+  gantt: (p) => (
+    <Svg {...p}>
+      <rect x="3" y="5" width="5" height="2.6" rx="1.3" fill={C.gray} fillOpacity="0.6" />
+      <rect x="3" y="10.7" width="4" height="2.6" rx="1.3" fill={C.gray} fillOpacity="0.6" />
+      <rect x="3" y="16.4" width="5.5" height="2.6" rx="1.3" fill={C.gray} fillOpacity="0.6" />
+      <rect x="9" y="5" width="11" height="2.6" rx="1.3" fill={C.blue} fillOpacity="0.25" />
+      <rect x="9" y="5" width="7" height="2.6" rx="1.3" fill={C.blue} />
+      <rect x="11" y="10.7" width="9" height="2.6" rx="1.3" fill={C.orange} fillOpacity="0.25" />
+      <rect x="11" y="10.7" width="4.5" height="2.6" rx="1.3" fill={C.orange} />
+      <rect x="7" y="16.4" width="13" height="2.6" rx="1.3" fill={C.yellow} fillOpacity="0.25" />
+      <rect x="7" y="16.4" width="10" height="2.6" rx="1.3" fill={C.yellow} />
+    </Svg>
+  ),
+
   // 表格
   table: (p) => (
     <Svg {...p}>

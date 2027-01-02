@@ -19,6 +19,7 @@ import {
 } from "@bi/lib/canvas";
 import type {
   ButtonAction,
+  ChartAppearance,
   ChartType,
   ChartWidget,
   Dataset,
@@ -79,6 +80,8 @@ interface ReportCanvasProps {
   onWidgetContextMenu?: (id: string, x: number, y: number) => void;
   /** 主题标题色：未单独设置样式的视觉对象使用 */
   themeTitleColor?: string;
+  /** 页面级图表外观：文字色 / 网格线色 / 字体 */
+  appearance?: ChartAppearance;
 }
 
 interface DragState {
@@ -139,6 +142,7 @@ export function ReportCanvas({
   onFocusWidget,
   onWidgetContextMenu,
   themeTitleColor,
+  appearance,
 }: ReportCanvasProps) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [measuredW, setMeasuredW] = useState(1200);
@@ -594,6 +598,7 @@ export function ReportCanvas({
                       : undefined
                   }
                   onButtonAction={onButtonAction}
+                  appearance={appearance}
                 />
               )}
             </div>

@@ -7,12 +7,13 @@ import type { AuditRecorder } from '../audit/repo.js';
 import { readAssistantConfig } from '../assistant/config.js';
 import type { SessionsRepo } from '../auth/sessions.js';
 import { mergeColumnTypes, parseColumnTypeConfig } from '../models/columnTypes.js';
+import { dashboardsRepo } from '../dashboards/repo.js';
 import { dataModelsRepo, modelColumnConfigsRepo } from '../models/repo.js';
 import type { SettingsRepo } from '../settings/repo.js';
 import type { UsersRepo } from '../users/repo.js';
 import { createDashboardAgentService, type AgentAnswer } from './service.js';
+import { createDashboardChatService } from './chat.js';
 import { normalizeSlots, specWidgetCount, type AgentModel } from './schema.js';
-import { callLlm } from '../assistant/service.js';
 
 /** 单次需求描述的字符数上限 */
 const MAX_PROMPT_LENGTH = 4000;
@@ -36,6 +37,7 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
     getEnv: (e) => deps.envManager.getEnvContext(e),
   });
   const service = createDashboardAgentService();
+  const chatService = createDashboardChatService();
 
   /** 可见模型：管理员看全部，其他人看自己的与无归属的公共模型 */
   const visibleModels = (
@@ -120,6 +122,82 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
     },
   );
 
+  /**
+   * 仪表板智能体对话：根据用户问题返回要应用到画布的操作（新增/修改/删除视觉对象、重命名等）。
+   * 当前画布定义优先取前端传入的 payload（含未保存改动），缺省退回落库定义。
+   */
+  app.post(
+    '/api/dashboard-agent/chat',
+    { preHandler: [auth, requireCap('dashboard.edit')] },
+    async (req, reply) => {
+      const body = (req.body ?? {}) as {
+        dashboardId?: unknown;
+        question?: unknown;
+        payload?: unknown;
+        history?: unknown;
+      };
+      const dashboardId = typeof body.dashboardId === 'string' ? body.dashboardId.trim() : '';
+      const question = typeof body.question === 'string' ? body.question.trim() : '';
+      if (!dashboardId) return reply.code(400).send({ error: '缺少仪表板 ID' });
+      if (!question) return reply.code(400).send({ error: '请输入问题' });
+      if (question.length > MAX_PROMPT_LENGTH) {
+        return reply.code(400).send({ error: `问题过长（最多 ${MAX_PROMPT_LENGTH} 字）` });
+      }
+
+      const row = dashboardsRepo(req.env!.db).findById(dashboardId);
+      if (!row) return reply.code(404).send({ error: '仪表板不存在' });
+      const canEdit = req.auth!.caps.has('admin') || row.owner_id === req.auth!.userId;
+      if (!canEdit) return reply.code(403).send({ error: '无权编辑该仪表板' });
+
+      const cfg = readAssistantConfig(req.env!.config, deps.settings);
+      if (!cfg.apiKey) {
+        return reply
+          .code(400)
+          .send({ error: 'assistant_not_configured', detail: '请先在「设置 → AI 智能体」中配置 API Key' });
+      }
+
+      const models = modelsOf(req);
+      if (models.length === 0) {
+        return reply.code(400).send({ error: '还没有可用的数据模型，请先加载数据模型' });
+      }
+
+      const payload =
+        body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+          ? body.payload
+          : row.payload;
+      const history = Array.isArray(body.history)
+        ? (body.history as Array<{ role: 'user' | 'assistant'; content: string }>)
+            .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+            .map((m) => ({ role: m.role, content: m.content }))
+        : [];
+
+      try {
+        const result = await chatService.chat({
+          dashboardId,
+          dashboardName: row.name,
+          payload,
+          question,
+          history,
+          models,
+          cfg,
+        });
+        deps.audit(req.env!.environment).record({
+          userId: req.auth!.userId,
+          action: 'other',
+          resource: 'dashboard',
+          resourceName: row.name,
+          description: `仪表板智能体处理问题（${result.operations.length} 个操作）`,
+        });
+        return result;
+      } catch (err) {
+        return reply.code(502).send({
+          error: '仪表板智能体调用失败',
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+    },
+  );
+
   app.post(
     '/api/dashboard-agent/generate',
     { preHandler: [auth, requireCap('dashboard.edit')] },
@@ -156,85 +234,6 @@ export function dashboardAgentRoutes(app: FastifyInstance, deps: DashboardAgentR
       } catch (err) {
         return reply.code(502).send({
           error: '生成仪表板失败',
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
-    },
-  );
-
-  /** 对话式迭代修改：输入当前 spec + 修改指令，返回更新后的 spec */
-  app.post(
-    '/api/dashboard-agent/modify',
-    { preHandler: [auth, requireCap('dashboard.edit')] },
-    async (req, reply) => {
-      const body = (req.body ?? {}) as { spec?: unknown; instruction?: string };
-      const instruction = typeof body.instruction === 'string' ? body.instruction.trim() : '';
-      if (!instruction) return reply.code(400).send({ error: '请输入修改指令' });
-      if (!body.spec) return reply.code(400).send({ error: '缺少当前仪表板 spec' });
-
-      const cfg = readAssistantConfig(req.env!.config, deps.settings);
-      if (!cfg.apiKey) {
-        return reply.code(400).send({ error: '未配置 AI 模型，无法进行对话式修改' });
-      }
-
-      const messages = [
-        {
-          role: 'system' as const,
-          content:
-            '你是一个仪表板修改助手。用户会提供当前仪表板的 JSON 规格和一条修改指令。' +
-            '请返回修改后的完整仪表板 JSON 规格，只返回 JSON，不要额外解释。',
-        },
-        {
-          role: 'user' as const,
-          content: `当前规格：\n${JSON.stringify(body.spec)}\n\n修改指令：${instruction}`,
-        },
-      ];
-      try {
-        const raw = await callLlm(cfg, messages);
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) return reply.code(502).send({ error: 'AI 返回内容无法解析为 JSON', detail: raw });
-        const spec = JSON.parse(jsonMatch[0]);
-        return { spec, source: 'llm' };
-      } catch (err) {
-        return reply.code(502).send({
-          error: '修改仪表板失败',
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
-    },
-  );
-
-  /** 图表自然语言解读：输入图表数据，返回趋势/异常/占比文字说明 */
-  app.post(
-    '/api/dashboard-agent/explain',
-    { preHandler: [auth, requireCap('dashboard.view')] },
-    async (req, reply) => {
-      const body = (req.body ?? {}) as { data?: unknown; chartType?: string; title?: string };
-      if (!body.data) return reply.code(400).send({ error: '缺少图表数据' });
-
-      const cfg = readAssistantConfig(req.env!.config, deps.settings);
-      if (!cfg.apiKey) {
-        return reply.code(400).send({ error: '未配置 AI 模型，无法生成解读' });
-      }
-
-      const messages = [
-        {
-          role: 'system' as const,
-          content:
-            '你是一个数据分析助手。用户会提供图表数据。请用简洁的中文给出解读，' +
-            '包括：主要趋势、异常值、关键占比。不超过 150 字。',
-        },
-        {
-          role: 'user' as const,
-          content: `图表标题：${body.title ?? '未命名'}\n图表类型：${body.chartType ?? 'unknown'}\n数据：\n${JSON.stringify(body.data)}`,
-        },
-      ];
-      try {
-        const explanation = await callLlm(cfg, messages);
-        return { explanation: explanation.trim(), source: 'llm' };
-      } catch (err) {
-        return reply.code(502).send({
-          error: '生成解读失败',
           detail: err instanceof Error ? err.message : String(err),
         });
       }

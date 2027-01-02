@@ -108,6 +108,9 @@ export type ChartType =
   | 'decomposition'
   | 'funnel'
   | 'radialBar'
+  | 'gauge'
+  | 'calendar'
+  | 'gantt'
   | 'table'
   | 'kpi'
   | 'map'
@@ -307,6 +310,16 @@ export type WidgetShadow = 'none' | 'sm' | 'md' | 'lg';
 export type TextAlign = 'left' | 'center' | 'right';
 export type VerticalAlign = 'top' | 'middle' | 'bottom';
 
+/** 背景渐变（视觉对象背景与报表页背景共用） */
+export interface GradientFill {
+  /** 起始色 */
+  from: string;
+  /** 结束色 */
+  to: string;
+  /** 渐变角度（度）：0 = 从左到右，90 = 从上到下 */
+  angle: number;
+}
+
 /**
  * 视觉对象的通用外观（对齐 Power BI「设置视觉对象格式 → 常规 / 效果」）。
  * 未配置时按默认值渲染，因此旧数据无需迁移。
@@ -325,6 +338,98 @@ export interface WidgetStyle {
   titleFontSize: number;
   titleColor: string;
   titleAlign: TextAlign;
+  /** 背景渐变：设置后覆盖背景色 */
+  gradient?: GradientFill | null;
+  /** 背景模糊（毛玻璃效果，像素） */
+  backdropBlur?: number;
+  /** 外发光（阴影光晕） */
+  glow?: { color: string; blur: number } | null;
+}
+
+/** 柱形 / 条形图增强选项（柱形、堆积、条形、组合图的柱部分共用） */
+export interface BarOptions {
+  /** 隐藏坐标轴（X / Y 轴刻度与轴线） */
+  hideAxes?: boolean;
+  /** 隐藏网格线 */
+  hideGrid?: boolean;
+  /** 柱形圆角（像素） */
+  cornerRadius?: number;
+  /** 柱形宽度（像素）；0 或未设置表示自动 */
+  barSize?: number;
+  /** 在柱形上显示数值标签 */
+  showValueLabels?: boolean;
+  /** 渐变填充（同色系由浅到深） */
+  gradient?: boolean;
+  /** 填充纹理：无 / 斜条纹 */
+  pattern?: 'none' | 'stripes';
+  /** 分类自定义颜色：分类标签 → 颜色 */
+  categoryColors?: Record<string, string>;
+}
+
+/** 仪表盘（gauge）视觉对象选项 */
+export interface GaugeOptions {
+  /** 中心数值：首个分段占比 / 合计 / 首个分段值 */
+  centerMode?: 'percent' | 'total' | 'first';
+  centerLabel?: string;
+  /** 起始角度（度）：0 = 右侧，90 = 顶部，180 = 左侧（默认，水平半环） */
+  startAngle?: number;
+  /** 扫过角度（度，顺时针） */
+  sweepAngle?: number;
+  /** 环厚度（像素） */
+  thickness?: number;
+  /** 圆角端点 */
+  rounded?: boolean;
+  /** 轨道底色 */
+  trackColor?: string;
+}
+
+/** 数值卡（KPI）增强选项 */
+export interface KpiOptions {
+  subtitle?: string;
+  /** 趋势 / 对比文本与方向 */
+  trend?: { text?: string; direction?: 'up' | 'down' | 'flat' };
+  /** 进度条百分比（0-100）；未设置不显示 */
+  progress?: number;
+  progressColor?: string;
+  /** 图标（emoji 或单字符） */
+  icon?: string;
+  /** 数值颜色（空则按系列取色） */
+  valueColor?: string;
+  /** 数值字号（0 或未设置表示自动） */
+  valueFontSize?: number;
+  align?: TextAlign;
+}
+
+/** 日历视觉对象选项 */
+export interface CalendarOptions {
+  /** 一周起始日：0 = 周日，1 = 周一（默认） */
+  weekStart?: 0 | 1;
+  /** 日期标记：圆点 / 数值 */
+  markStyle?: 'dot' | 'value';
+}
+
+/** 甘特图视觉对象选项 */
+export interface GanttOptions {
+  /** 开始日期字段 */
+  startField?: string;
+  /** 结束日期字段 */
+  endField?: string;
+  /** 进度字段（0-100 或 0-1） */
+  progressField?: string;
+  /** 任务条颜色（空则按调色板轮换） */
+  color?: string;
+  /** 时间刻度 */
+  scale?: 'day' | 'week' | 'month';
+}
+
+/** 图表外观（页面级）：文字颜色 / 网格线颜色 / 字体 */
+export interface ChartAppearance {
+  /** 坐标轴 / 图例 / 标签文字颜色 */
+  textColor?: string;
+  /** 网格线颜色 */
+  gridColor?: string;
+  /** 字体族 */
+  fontFamily?: string;
 }
 
 /** 按钮动作（对齐 Power BI「插入 → 按钮」下拉里的动作类型） */
@@ -413,6 +518,14 @@ export interface PageConfig {
   lockObjects?: boolean;
   /** 视图 → 页面视图：适应页面 / 适应宽度 / 实际大小 */
   pageFit?: PageViewFit;
+  /** 页面背景渐变：设置后叠加在背景色之上 */
+  backgroundGradient?: GradientFill | null;
+  /** 报表页字体族（空表示默认字体） */
+  fontFamily?: string;
+  /** 图表文字颜色（坐标轴 / 图例 / 标签；空表示默认） */
+  chartTextColor?: string;
+  /** 图表网格线颜色（空表示默认） */
+  chartGridColor?: string;
 }
 
 /** 筛选器窗格中的一张筛选器卡片（对齐 Power BI 的筛选器条件） */
@@ -475,12 +588,20 @@ export interface ChartWidget {
   conditional?: ConditionalFormat;
   /** 参考线与目标带（柱形图 / 折线图等直角坐标系图表） */
   reference?: WidgetReference;
+  /** 柱形 / 条形图增强选项 */
+  bar?: BarOptions;
+  /** 仅仪表盘（gauge）使用 */
+  gauge?: GaugeOptions;
+  /** 仅数值卡（kpi）使用 */
+  kpi?: KpiOptions;
+  /** 仅日历（calendar）使用 */
+  calendar?: CalendarOptions;
+  /** 仅甘特图（gantt）使用 */
+  gantt?: GanttOptions;
   /** 视图 → 选择窗格：隐藏视觉对象（保留在列表中，画布与展示均不渲染） */
   hidden?: boolean;
   /** 视图 → 选择窗格 → Tab 顺序：键盘导航顺序（越小越靠前） */
   tabOrder?: number;
-  /** 组合 ID：同一 groupId 的视觉对象作为整体移动 */
-  groupId?: string;
 }
 
 /** 书签保存的页面状态快照（对齐 Power BI 书签：筛选器 / 视觉对象可见性 / 切片器状态） */

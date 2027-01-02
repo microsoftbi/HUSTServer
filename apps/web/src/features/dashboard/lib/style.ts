@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type {
   ChartWidget,
   Dashboard,
+  GradientFill,
   PageConfig,
   WidgetShadow,
   WidgetStyle,
@@ -20,6 +21,9 @@ export const DEFAULT_WIDGET_STYLE: WidgetStyle = {
   titleFontSize: 12,
   titleColor: "#4b5563",
   titleAlign: "left",
+  gradient: null,
+  backdropBlur: 0,
+  glow: null,
 };
 
 export const SHADOW_CSS: Record<WidgetShadow, string> = {
@@ -50,17 +54,71 @@ export function withAlpha(color: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
-/** 视觉对象外框的内联样式（背景 / 边框 / 圆角 / 阴影） */
+/** 将 #rrggbb 与白色按比例混合（amount 0-1，越大越浅）；非十六进制颜色原样返回 */
+export function mixWithWhite(color: string, amount: number): string {
+  const hex = color.trim();
+  if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return color;
+  const full =
+    hex.length === 4
+      ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+      : hex;
+  const ratio = Math.min(1, Math.max(0, amount));
+  const mix = (c: string) => {
+    const v = parseInt(c, 16);
+    return Math.round(v + (255 - v) * ratio)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${mix(full.slice(1, 3))}${mix(full.slice(3, 5))}${mix(full.slice(5, 7))}`;
+}
+
+/** 把渐变配置换算为 CSS linear-gradient */
+export function gradientCss(g: GradientFill, opacity = 100): string {
+  return `linear-gradient(${g.angle}deg, ${withAlpha(g.from, opacity)}, ${withAlpha(g.to, opacity)})`;
+}
+
+/** 视觉对象外框的内联样式（背景 / 渐变 / 毛玻璃 / 边框 / 圆角 / 阴影 / 发光） */
 export function boxStyleOf(widget: ChartWidget): CSSProperties {
   const s = styleOf(widget);
+  const background = s.gradient
+    ? gradientCss(s.gradient, s.backgroundOpacity)
+    : s.background
+      ? withAlpha(s.background, s.backgroundOpacity)
+      : undefined;
+  const shadows: string[] = [];
+  if (SHADOW_CSS[s.shadow] !== "none") shadows.push(SHADOW_CSS[s.shadow]);
+  if (s.glow && s.glow.blur > 0) {
+    shadows.push(`0 0 ${s.glow.blur}px ${withAlpha(s.glow.color, 70)}`);
+  }
+  const blur = s.backdropBlur && s.backdropBlur > 0 ? `blur(${s.backdropBlur}px)` : undefined;
   return {
     borderRadius: s.borderRadius,
     borderStyle: "solid",
     borderWidth: s.borderWidth,
     borderColor: s.borderColor,
-    background: s.background ? withAlpha(s.background, s.backgroundOpacity) : undefined,
-    boxShadow: SHADOW_CSS[s.shadow],
+    background,
+    boxShadow: shadows.length > 0 ? shadows.join(", ") : undefined,
+    ...(blur ? { backdropFilter: blur, WebkitBackdropFilter: blur } : {}),
   };
+}
+
+/** 报表页背景（背景色 → 渐变 → 背景图 依次叠加） */
+export function pageBackgroundStyle(page: PageConfig): CSSProperties {
+  const layers: string[] = [];
+  if (page.backgroundImage) layers.push(`url("${page.backgroundImage}")`);
+  if (page.backgroundGradient) layers.push(gradientCss(page.backgroundGradient));
+  const style: CSSProperties = {
+    backgroundColor:
+      page.background || (page.backgroundGradient ? undefined : "#ffffff"),
+  };
+  if (layers.length > 0) {
+    style.backgroundImage = layers.join(", ");
+    style.backgroundSize = page.backgroundImage ? "cover" : undefined;
+    style.backgroundPosition = page.backgroundImage ? "center" : undefined;
+    style.backgroundRepeat = "no-repeat";
+  }
+  if (page.fontFamily) style.fontFamily = page.fontFamily;
+  return style;
 }
 
 export const DEFAULT_PAGE: PageConfig = {
@@ -72,6 +130,10 @@ export const DEFAULT_PAGE: PageConfig = {
   gridlines: false,
   lockObjects: false,
   pageFit: "actual",
+  backgroundGradient: null,
+  fontFamily: "",
+  chartTextColor: "",
+  chartGridColor: "",
 };
 
 export function pageOf(dashboard: Dashboard | undefined): PageConfig {

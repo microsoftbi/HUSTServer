@@ -488,7 +488,10 @@ export function createAssistantService(deps: {
         HISTORY_LIMIT,
       );
       const messages: ChatCompletionMessage[] = [
-        { role: 'system', content: buildSystemPrompt(modelRows, labelText) },
+        {
+          role: 'system',
+          content: buildSystemPrompt(modelRows, labelText),
+        },
       ];
       if (summary) {
         messages.push({

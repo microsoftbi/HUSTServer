@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
-import { ArrowLeft, Database, Eye, History, LayoutDashboard, Pencil, RefreshCw, Save, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, Database, Eye, LayoutDashboard, Pencil, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { api, ApiClientError } from '../../api.js';
 import { useAuth } from '../../auth.js';
 import { Badge } from '../../components/ui/badge.js';
@@ -9,9 +9,7 @@ import { Button } from '../../components/ui/button.js';
 import { UnsavedChangesDialog } from '../../components/ui/unsaved-changes-dialog.js';
 import { DashboardView } from './DashboardView';
 import { DataView } from './DataView';
-import { AgentDashboardDrawer } from './agent/AgentDashboardDrawer';
-import { DashboardHistoryModal } from './components/DashboardHistoryModal';
-import { ShareDashboardModal } from './components/ShareDashboardModal';
+import { DashboardAgentPanel } from './agent/DashboardAgentPanel';
 import {
   Tooltip,
   TooltipContent,
@@ -91,10 +89,13 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [view, setView] = useState<ViewKey>('dashboard');
-  /** AI 生成仪表板抽屉是否展开 */
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  /** 仪表板智能体右侧面板是否展开（有编辑权限时默认展开） */
+  const [agentPanelOpen, setAgentPanelOpen] = useState(true);
+  /** 列表页「AI 创建仪表板」带入的初始需求，加载完成后自动发送 */
+  const [searchParams] = useSearchParams();
+  const initialAgentPrompt = useMemo(() => searchParams.get('agent') ?? '', [searchParams]);
+  /** 仪表板与数据集加载完成，仪表板智能体在此之后才可发送请求 */
+  const [loaded, setLoaded] = useState(false);
   /** 服务端最近一次已知状态：保存时作为 datasets 合并的底（保留失败/未 hydrate 数据集的定义） */
   const loadedRef = useRef<DashboardPayload | null>(null);
   /** 最近一次加载 / 保存时的 payload 比较键，用于判断是否有未保存更改 */
@@ -120,19 +121,6 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
       .filter((t) => Number.isFinite(t));
     return times.length > 0 ? new Date(Math.min(...times)) : null;
   }, [datasets]);
-
-  /** 相对时间描述，如「3 分钟前」 */
-  const fetchedAgo = useMemo(() => {
-    if (!fetchedAt) return '';
-    const diff = Math.max(0, Date.now() - fetchedAt.getTime());
-    const min = Math.floor(diff / 60_000);
-    if (min < 1) return '刚刚';
-    if (min < 60) return `${min} 分钟前`;
-    const hr = Math.floor(min / 60);
-    if (hr < 24) return `${hr} 小时前`;
-    const day = Math.floor(hr / 24);
-    return `${day} 天前`;
-  }, [fetchedAt]);
 
   const refreshAll = useCallback(async () => {
     const { ok, failed } = await useDatasetStore.getState().refreshAll();
@@ -236,10 +224,39 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
     if (target) navigate(target);
   }
 
+  /** 取当前画布定义（含未保存改动）作为仪表板智能体的上下文 */
+  const collectAgentPayload = useCallback((): DashboardPayload => {
+    const dash = useDashboardStore.getState();
+    const data = useDatasetStore.getState();
+    return composePayload(
+      {
+        dashboards: dash.dashboards,
+        activeId: dash.activeId,
+        reportFilters: dash.reportFilters,
+        syncSlicers: dash.syncSlicers,
+      },
+      data.datasets,
+      loadedRef.current,
+    );
+  }, []);
+
+  /** 仪表板智能体重命名当前仪表板：更新服务端名称与页头 */
+  const renameByAgent = useCallback(
+    async (name: string): Promise<void> => {
+      if (!id) return;
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      await api.put(`/api/dashboards/${id}`, { body: { name: trimmed } });
+      setRowName(trimmed);
+    },
+    [id],
+  );
+
   // 加载：payload → stores → 并行 hydrate 数据集
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
+    setLoaded(false);
     void (async () => {
       useDashboardStore.getState().reset();
       useDatasetStore.getState().reset();
@@ -267,6 +284,7 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
             }
           }),
         );
+        if (!cancelled) setLoaded(true);
       } catch (err) {
         if (!cancelled) setLoadError((err as Error).message);
       }
@@ -316,7 +334,8 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
   const errorEntries = Object.entries(errors);
 
   return (
-    <div className="flex h-screen flex-col bg-muted/40">
+    <div className="flex h-screen bg-muted/40">
+      <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background px-4 py-2">
         <Button asChild variant="outline" size="sm">
           <Link to="/dashboards" onClick={(e) => guardLeave(e, '/dashboards')}>
@@ -329,11 +348,8 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
         {savedAt && <span className="text-xs text-muted-foreground">已保存于 {savedAt}</span>}
         <div className="ml-auto flex items-center gap-2">
           {fetchedAt && (
-            <span
-              className="text-xs text-muted-foreground"
-              title={`最早一次取数时间：${fetchedAt.toLocaleString()}`}
-            >
-              数据更新于 {fetchedAgo}
+            <span className="text-xs text-muted-foreground" title="最早一次取数时间">
+              数据更新于 {fetchedAt.toLocaleTimeString()}
             </span>
           )}
           <Button
@@ -381,27 +397,12 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setShareOpen(true)}
-                  >
-                    <Users />
-                    共享
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setHistoryOpen(true)}
-                  >
-                    <History />
-                    历史版本
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-pressed={agentOpen}
-                    onClick={() => setAgentOpen((open) => !open)}
+                    aria-pressed={agentPanelOpen}
+                    title="展开 / 收起仪表板智能体"
+                    onClick={() => setAgentPanelOpen((open) => !open)}
                   >
                     <Sparkles />
-                    AI 生成
+                    AI 助手
                   </Button>
                   <Button disabled={saving} onClick={() => void save()}>
                     <Save />
@@ -469,14 +470,21 @@ export function DashboardEditorPage({ readOnly = false }: { readOnly?: boolean }
           ) : (
             <DataView />
           )}
-          {canEdit && view === 'dashboard' && id && (
-            <AgentDashboardDrawer open={agentOpen} onClose={() => setAgentOpen(false)} />
-          )}
         </div>
       </div>
+      </div>
       <Toaster position="bottom-left" />
-      {id && <ShareDashboardModal dashboardId={id} open={shareOpen} onClose={() => setShareOpen(false)} />}
-      {id && <DashboardHistoryModal dashboardId={id} open={historyOpen} onClose={() => setHistoryOpen(false)} />}
+      {canEdit && id && agentPanelOpen && (
+        <DashboardAgentPanel
+          dashboardId={id}
+          dashboardName={rowName || '未命名仪表板'}
+          ready={loaded}
+          initialPrompt={initialAgentPrompt}
+          collectPayload={collectAgentPayload}
+          onRename={renameByAgent}
+          onClose={() => setAgentPanelOpen(false)}
+        />
+      )}
       <UnsavedChangesDialog
         open={pendingPath !== null}
         saving={saving}

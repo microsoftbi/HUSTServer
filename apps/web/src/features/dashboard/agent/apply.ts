@@ -25,6 +25,7 @@ const CHART_TYPES: readonly string[] = [
   "scatter",
   "treemap",
   "funnel",
+  "gauge",
   "table",
   "kpi",
   "matrix",

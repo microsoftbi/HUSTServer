@@ -78,12 +78,18 @@ export function SlicerWidgetView({
     cfg.headerText?.trim() || (fields.length > 0 ? fields.join(" / ") : "切片器");
 
   const border = cfg.showBorder ? "1px solid #d1d1d1" : "1px solid transparent";
+  /** 视觉对象已配置卡片外观时，切片器内部退为透明，让外层卡片样式透出 */
+  const transparentCard = Boolean(
+    widget.style && (widget.style.background || widget.style.gradient),
+  );
+  const cardBackground = transparentCard ? "transparent" : cfg.backgroundColor;
+  const cardBorder = transparentCard ? "1px solid transparent" : border;
 
   if (compact) {
     return (
       <div
         className="flex h-full w-full items-center justify-center overflow-hidden rounded-sm"
-        style={{ backgroundColor: cfg.backgroundColor, border }}
+        style={{ backgroundColor: cardBackground, border: cardBorder }}
         title={fields.join(" / ") || "切片器"}
       >
         <Filter className="h-3 w-3" style={{ color: cfg.accentColor }} />
@@ -95,7 +101,7 @@ export function SlicerWidgetView({
     return (
       <div
         className="flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-md px-2 text-center"
-        style={{ backgroundColor: cfg.backgroundColor, border }}
+        style={{ backgroundColor: cardBackground, border: cardBorder }}
       >
         <Filter className="h-4 w-4" style={{ color: cfg.accentColor }} />
         <p className="text-[11px] leading-tight text-muted-foreground">
@@ -108,10 +114,15 @@ export function SlicerWidgetView({
   return (
     <div
       className="flex h-full w-full flex-col overflow-hidden rounded-md"
-      style={{ backgroundColor: cfg.backgroundColor, border, color: cfg.fontColor }}
+      style={{ backgroundColor: cardBackground, border: cardBorder, color: cfg.fontColor }}
     >
       {cfg.showHeader ? (
-        <div className="flex shrink-0 items-center gap-1 px-2 pb-0.5 pt-1.5">
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-1 px-2 pb-0.5",
+            transparentCard ? "pt-0.5" : "pt-1.5",
+          )}
+        >
           <span
             className="min-w-0 flex-1 truncate text-left font-semibold"
             style={{ fontSize: cfg.fontSize }}
@@ -134,13 +145,19 @@ export function SlicerWidgetView({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-1.5 pb-1.5 pt-0.5">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-hidden px-1.5 pt-0.5",
+          transparentCard ? "pb-1" : "pb-1.5",
+        )}
+      >
         <SlicerBody
           cfg={cfg}
           dataset={dataset}
           fields={fields}
           // 高度不足时省略「数据范围」辅助行，避免被卡片裁切
           roomy={widget.layout.h >= 110}
+          cardTransparent={transparentCard}
           onChange={patch}
         />
       </div>
@@ -153,6 +170,7 @@ function SlicerBody({
   dataset,
   fields,
   roomy,
+  cardTransparent,
   onChange,
 }: {
   cfg: SlicerConfig;
@@ -160,6 +178,8 @@ function SlicerBody({
   fields: string[];
   /** 视觉对象高度是否允许显示辅助信息行 */
   roomy: boolean;
+  /** 外层卡片已提供外观（切片器内部透明） */
+  cardTransparent?: boolean;
   onChange: (patch: Partial<SlicerConfig>) => void;
 }) {
   const state = cfg.state;
@@ -228,6 +248,7 @@ function SlicerBody({
         values={values}
         selected={selected}
         labelOf={labelOf}
+        cardTransparent={cardTransparent}
         onToggle={toggle}
         onSelectAll={selectAll}
       />
@@ -245,6 +266,7 @@ function SlicerBody({
       horizontal={cfg.horizontal}
       accentColor={cfg.accentColor}
       fontSize={cfg.fontSize}
+      fontColor={cfg.fontColor}
       onToggle={toggle}
       onSelectAll={selectAll}
     />
@@ -263,6 +285,7 @@ function ValueList({
   horizontal,
   accentColor,
   fontSize,
+  fontColor,
   onToggle,
   onSelectAll,
 }: {
@@ -276,6 +299,8 @@ function ValueList({
   horizontal: boolean;
   accentColor: string;
   fontSize: number;
+  /** 文字颜色（缺省继承外层配色） */
+  fontColor?: string;
   onToggle: (value: string, additive: boolean) => void;
   onSelectAll: () => void;
 }) {
@@ -296,8 +321,8 @@ function ValueList({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索"
             aria-label="搜索切片器值"
-            className="h-6 w-full rounded border border-border bg-background pl-6 pr-1.5 outline-none focus:border-[#2563eb]"
-            style={{ fontSize }}
+            className="h-6 w-full rounded border border-border bg-transparent pl-6 pr-1.5 outline-none focus:border-[#2563eb]"
+            style={{ fontSize, color: fontColor }}
           />
         </div>
       ) : null}
@@ -388,6 +413,7 @@ function DropdownBody({
   values,
   selected,
   labelOf,
+  cardTransparent,
   onToggle,
   onSelectAll,
 }: {
@@ -395,6 +421,8 @@ function DropdownBody({
   values: string[];
   selected: string[];
   labelOf?: (value: string) => string;
+  /** 外层卡片已提供外观（触发按钮透明） */
+  cardTransparent?: boolean;
   onToggle: (value: string, additive: boolean) => void;
   onSelectAll: () => void;
 }) {
@@ -453,7 +481,11 @@ function DropdownBody({
         data-no-drag
         onClick={toggleOpen}
         title={summary}
-        className="flex h-full max-h-8 min-h-6 w-full items-center gap-1 rounded border border-border bg-background px-1.5 text-left"
+        className="flex h-full max-h-8 min-h-6 w-full items-center gap-1 rounded border border-border px-1.5 text-left"
+        style={{
+          backgroundColor: cardTransparent ? "transparent" : cfg.backgroundColor,
+          color: cfg.fontColor,
+        }}
       >
         <span className="min-w-0 flex-1 truncate" style={{ fontSize: cfg.fontSize }}>
           {summary}
@@ -487,6 +519,7 @@ function DropdownBody({
                 horizontal={false}
                 accentColor={cfg.accentColor}
                 fontSize={cfg.fontSize}
+                fontColor={cfg.fontColor}
                 onToggle={onToggle}
                 onSelectAll={onSelectAll}
               />

@@ -22,18 +22,15 @@ import {
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   Scan,
   Settings2,
   SquareDashed,
   StretchHorizontal,
   StretchVertical,
   Shapes,
-  Sparkles,
   Table2,
   Trash2,
   Type,
-  Ungroup,
   Workflow,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -75,6 +72,7 @@ import { uid } from "@bi/lib/utils";
 import type {
   Bookmark,
   ButtonAction,
+  ChartAppearance,
   ChartType,
   ChartWidget,
   Column,
@@ -92,7 +90,13 @@ import { toggleSelection, type HighlightSelection, type ValueFilter } from "@bi/
 import { defaultSlicer, slicerFilters, slicerOf } from "@bi/lib/slicer";
 import { defaultDecomposition } from "@bi/lib/decomposition";
 import { alignRects, type AlignMode } from "@bi/lib/canvas";
-import { DEFAULT_WIDGET_STYLE, PAGE_PRESETS, matchPreset, pageOf } from "@bi/lib/style";
+import {
+  DEFAULT_WIDGET_STYLE,
+  PAGE_PRESETS,
+  matchPreset,
+  pageBackgroundStyle,
+  pageOf,
+} from "@bi/lib/style";
 import { BUTTON_ACTIONS, BUTTON_LABELS, defaultDecoration, isDecoration } from "@bi/lib/decoration";
 import { conditionFilters } from "@bi/lib/filter";
 import { setChartPalette } from "./lib/chart";
@@ -100,8 +104,6 @@ import { copyImageToClipboard, downloadBlob, downloadCsv, downloadPdf, downloadP
 import { downloadExcel, type ExportSheet } from "./lib/xlsx";
 import { widgetTable } from "./lib/widgetData";
 import { DataTable } from "./components/DataTable";
-import { useAuth } from "../../auth";
-import { api } from "../../api";
 
 /** 新建视觉对象的默认像素尺寸与级联偏移 */
 const DEFAULT_WIDGET_W = 420;
@@ -434,8 +436,6 @@ export function DashboardView({
   const syncSlicerState = useDashboardStore((s) => s.syncSlicerState);
 
   const datasets = useDatasetStore((s) => s.datasets);
-  const { hasCap } = useAuth();
-  const canExport = hasCap("dashboard.export");
 
   const active = dashboards.find((d) => d.id === activeId) ?? dashboards[0];
   const widgets = active?.widgets ?? [];
@@ -460,9 +460,6 @@ export function DashboardView({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [dataId, setDataId] = useState<string | null>(null);
-  const [explainId, setExplainId] = useState<string | null>(null);
-  const [explainText, setExplainText] = useState<string>("");
-  const [explainLoading, setExplainLoading] = useState(false);
   const pageCardRef = useRef<HTMLDivElement>(null);
   const focusCardRef = useRef<HTMLDivElement>(null);
   /** 主题调色板为模块级状态，变更后 bump 一次触发图表重绘 */
@@ -545,43 +542,17 @@ export function DashboardView({
     setHighlight(null);
   }, [activeId]);
 
-  // URL 参数预设切片器状态：?field=value 或 ?field=v1,v2
-  useEffect(() => {
-    if (!active) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.size === 0) return;
-    const applied = new Set<string>();
-    for (const w of active.widgets) {
-      if (w.type !== "filter" || !w.filterFields?.length || !w.slicer) continue;
-      const state = { ...w.slicer.state, selections: { ...w.slicer.state.selections } };
-      let changed = false;
-      for (const field of w.filterFields) {
-        const raw = params.get(field);
-        if (raw === null) continue;
-        state.selections[field] = raw.split(",").map((s) => s.trim()).filter(Boolean);
-        changed = true;
-      }
-      if (changed) updateWidget(w.id, { slicer: { ...w.slicer, state } });
-    }
-  }, [active, updateWidget]);
-
-  // Esc 清除交叉高亮，并退出焦点模式 / 关闭右键菜单；Ctrl+G 组合 / Ctrl+Shift+G 取消组合
+  // Esc 清除交叉高亮，并退出焦点模式 / 关闭右键菜单
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setHighlight(null);
-        setFocusId(null);
-        setMenu(null);
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g") {
-        e.preventDefault();
-        if (e.shiftKey) ungroupSelected();
-        else groupSelected();
-      }
+      if (e.key !== "Escape") return;
+      setHighlight(null);
+      setFocusId(null);
+      setMenu(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [groupSelected, ungroupSelected]);
+  }, []);
 
   /** 导入主题后同步全局图表配色 */
   const themeColors = active?.theme?.dataColors;
@@ -894,20 +865,6 @@ export function DashboardView({
     picked.forEach((w, i) => updateWidget(w.id, { layout: rects[i] }));
   }
 
-  /** 组合选中的视觉对象：赋予相同 groupId */
-  function groupSelected() {
-    const picked = widgets.filter((w) => selectedIds.includes(w.id));
-    if (picked.length < 2) return;
-    const gid = uid("grp");
-    picked.forEach((w) => updateWidget(w.id, { groupId: gid }));
-  }
-
-  /** 取消组合：清除选中对象的 groupId */
-  function ungroupSelected() {
-    const picked = widgets.filter((w) => selectedIds.includes(w.id));
-    picked.forEach((w) => updateWidget(w.id, { groupId: undefined }));
-  }
-
   function handleLayoutMany(items: Array<{ id: string; layout: WidgetLayout }>) {
     for (const it of items) updateWidget(it.id, { layout: it.layout });
   }
@@ -1110,36 +1067,6 @@ export function DashboardView({
     return widgetTable(widget, ds, widgetFilters);
   }
 
-  /** 调用 AI 生成图表自然语言解读 */
-  async function explainWidget(widget: ChartWidget) {
-    const table = tableOf(widget);
-    if (table.headers.length === 0 || table.rows.length === 0) {
-      toast.error("该视觉对象暂无数据，无法生成解读");
-      return;
-    }
-    setExplainId(widget.id);
-    setExplainText("");
-    setExplainLoading(true);
-    try {
-      const data = {
-        headers: table.headers,
-        rows: table.rows.slice(0, 100), // 最多传 100 行避免 token 过长
-      };
-      const res = await api.post<{ explanation: string }>("/api/dashboard-agent/explain", {
-        body: {
-          data,
-          chartType: widget.type,
-          title: widget.title || "未命名图表",
-        },
-      });
-      setExplainText(res.explanation || "（AI 未返回解读内容）");
-    } catch (err) {
-      setExplainText(`生成解读失败：${(err as Error).message}`);
-    } finally {
-      setExplainLoading(false);
-    }
-  }
-
   function exportWidgetCsv(widget: ChartWidget) {
     const table = tableOf(widget);
     if (table.headers.length === 0) {
@@ -1266,14 +1193,14 @@ export function DashboardView({
   const dataWidget = widgets.find((w) => w.id === dataId) ?? null;
   const dataTable = dataWidget ? tableOf(dataWidget) : null;
 
-  /** 报表页（编辑画布与演示共用）：尺寸、背景与背景图 */
-  const pageStyle = {
-    backgroundColor: page.background || "#ffffff",
-    backgroundImage: page.backgroundImage ? `url("${page.backgroundImage}")` : undefined,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-  } as const;
+  /** 报表页（编辑画布与演示共用）：背景色 / 渐变 / 背景图与字体 */
+  const pageStyle = pageBackgroundStyle(page);
+  /** 页面级图表外观：坐标轴 / 图例文字色、网格线色与字体 */
+  const chartAppearance: ChartAppearance = {
+    textColor: page.chartTextColor || undefined,
+    gridColor: page.chartGridColor || undefined,
+    fontFamily: page.fontFamily || undefined,
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -1336,40 +1263,38 @@ export function DashboardView({
                   />
                 </RibbonGroup>
                 <div className="mx-1 w-px self-stretch bg-border" />
-                {canExport && (
-                  <RibbonGroup label="导出">
-                    <RibbonButton
-                      Icon={Download}
-                      label="导出 PNG"
-                      disabled={!active}
-                      onClick={() => void exportPage("png")}
-                    />
-                    <RibbonButton
-                      Icon={Download}
-                      label="导出 PDF"
-                      disabled={!active}
-                      onClick={() => void exportPage("pdf")}
-                    />
-                    <RibbonButton
-                      Icon={Copy}
-                      label="复制图像"
-                      disabled={!active}
-                      onClick={() => void copyPageImage()}
-                    />
-                    <RibbonButton
-                      Icon={FileSpreadsheet}
-                      label="导出 Excel"
-                      disabled={!active}
-                      onClick={exportPageExcel}
-                    />
-                    <RibbonButton
-                      Icon={FileSpreadsheet}
-                      label="导出 CSV"
-                      disabled={!active}
-                      onClick={exportPageCsv}
-                    />
-                  </RibbonGroup>
-                )}
+                <RibbonGroup label="导出">
+                  <RibbonButton
+                    Icon={Download}
+                    label="导出 PNG"
+                    disabled={!active}
+                    onClick={() => void exportPage("png")}
+                  />
+                  <RibbonButton
+                    Icon={Download}
+                    label="导出 PDF"
+                    disabled={!active}
+                    onClick={() => void exportPage("pdf")}
+                  />
+                  <RibbonButton
+                    Icon={Copy}
+                    label="复制图像"
+                    disabled={!active}
+                    onClick={() => void copyPageImage()}
+                  />
+                  <RibbonButton
+                    Icon={FileSpreadsheet}
+                    label="导出 Excel"
+                    disabled={!active}
+                    onClick={exportPageExcel}
+                  />
+                  <RibbonButton
+                    Icon={FileSpreadsheet}
+                    label="导出 CSV"
+                    disabled={!active}
+                    onClick={exportPageCsv}
+                  />
+                </RibbonGroup>
                 <div className="mx-1 w-px self-stretch bg-border" />
                 <RibbonGroup label="主题">
                   <RibbonButton
@@ -1400,40 +1325,6 @@ export function DashboardView({
                         <Icon className="h-4 w-4" />
                       </button>
                     ))}
-                  </div>
-                  <div className="mt-1 flex gap-0.5">
-                    <button
-                      type="button"
-                      title="组合 (Ctrl+G)"
-                      aria-label="组合"
-                      disabled={selectedIds.length < 2}
-                      onClick={groupSelected}
-                      className={cn(
-                        "flex h-7 items-center gap-1 rounded px-2 text-xs text-muted-foreground transition-colors",
-                        selectedIds.length < 2
-                          ? "cursor-not-allowed opacity-40"
-                          : "hover:bg-accent hover:text-foreground",
-                      )}
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      组合
-                    </button>
-                    <button
-                      type="button"
-                      title="取消组合 (Ctrl+Shift+G)"
-                      aria-label="取消组合"
-                      disabled={selectedIds.length === 0}
-                      onClick={ungroupSelected}
-                      className={cn(
-                        "flex h-7 items-center gap-1 rounded px-2 text-xs text-muted-foreground transition-colors",
-                        selectedIds.length === 0
-                          ? "cursor-not-allowed opacity-40"
-                          : "hover:bg-accent hover:text-foreground",
-                      )}
-                    >
-                      <Ungroup className="h-3.5 w-3.5" />
-                      取消组合
-                    </button>
                   </div>
                 </RibbonGroup>
               </>
@@ -1555,7 +1446,7 @@ export function DashboardView({
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {/* 浏览模式没有 Ribbon：在工作区右上角提供导出入口 */}
-          {readOnly && canExport ? (
+          {readOnly ? (
             <div className="absolute right-4 top-4 z-20 flex items-center gap-1 rounded-md border bg-background/95 p-1 shadow-sm backdrop-blur-sm">
               <Button
                 size="sm"
@@ -1675,6 +1566,7 @@ export function DashboardView({
                   readOnly={readOnly}
                   locked={!!page.lockObjects}
                   themeTitleColor={active?.theme?.titleColor}
+                  appearance={chartAppearance}
                   onFocusWidget={(id) => setFocusId(id)}
                   onWidgetContextMenu={(id, x, y) => setMenu({ id, x, y })}
                 />
@@ -1820,6 +1712,7 @@ export function DashboardView({
                 onButtonAction={runButtonAction}
                 pageWidth={page.width}
                 pageHeight={page.height}
+                appearance={chartAppearance}
                 readOnly
               />
             </div>
@@ -1877,39 +1770,24 @@ export function DashboardView({
                     type="button"
                     className={item}
                     onClick={() => {
-                      void explainWidget(target);
+                      exportWidgetCsv(target);
                       setMenu(null);
                     }}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    AI 解读
+                    <Download className="h-3.5 w-3.5" />
+                    导出数据（CSV）
                   </button>
-                  {canExport && (
-                    <>
-                      <button
-                        type="button"
-                        className={item}
-                        onClick={() => {
-                          exportWidgetCsv(target);
-                          setMenu(null);
-                        }}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        导出数据（CSV）
-                      </button>
-                      <button
-                        type="button"
-                        className={item}
-                        onClick={() => {
-                          exportWidgetExcel(target);
-                          setMenu(null);
-                        }}
-                      >
-                        <FileSpreadsheet className="h-3.5 w-3.5" />
-                        导出数据（Excel）
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    className={item}
+                    onClick={() => {
+                      exportWidgetExcel(target);
+                      setMenu(null);
+                    }}
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" />
+                    导出数据（Excel）
+                  </button>
                 </div>
               </>
             );
@@ -1924,17 +1802,15 @@ export function DashboardView({
               {focusWidget.title.trim() || "视觉对象"}
             </span>
             <div className="flex items-center gap-1">
-              {canExport && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => void exportFocusImage()}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  导出图像
-                </Button>
-              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => void exportFocusImage()}
+              >
+                <Download className="h-3.5 w-3.5" />
+                导出图像
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -1972,6 +1848,7 @@ export function DashboardView({
                 pageWidth={focusSize.w}
                 pageHeight={focusSize.h}
                 themeTitleColor={active?.theme?.titleColor}
+                appearance={chartAppearance}
                 readOnly
               />
             </div>
@@ -2005,62 +1882,19 @@ export function DashboardView({
             </p>
           )}
           <DialogFooter>
-            {canExport && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => dataWidget && exportWidgetCsv(dataWidget)}
-                >
-                  导出 CSV
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => dataWidget && exportWidgetExcel(dataWidget)}
-                >
-                  导出 Excel
-                </Button>
-              </>
-            )}
+            <Button
+              variant="outline"
+              onClick={() => dataWidget && exportWidgetCsv(dataWidget)}
+            >
+              导出 CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => dataWidget && exportWidgetExcel(dataWidget)}
+            >
+              导出 Excel
+            </Button>
             <Button onClick={() => setDataId(null)}>关闭</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* AI 图表解读面板 */}
-      <Dialog open={!!explainId} onOpenChange={(open) => { if (!open) setExplainId(null); }}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              AI 图表解读
-            </DialogTitle>
-          </DialogHeader>
-          <div className="min-h-[120px] rounded-md border bg-muted/30 p-4">
-            {explainLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                AI 正在分析图表数据，请稍候…
-              </div>
-            ) : explainText ? (
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">{explainText}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">点击「生成解读」开始分析</p>
-            )}
-          </div>
-          <DialogFooter>
-            {explainId && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const w = widgets.find((x) => x.id === explainId);
-                  if (w) void explainWidget(w);
-                }}
-                disabled={explainLoading}
-              >
-                重新生成
-              </Button>
-            )}
-            <Button onClick={() => setExplainId(null)}>关闭</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2238,6 +2072,160 @@ export function DashboardView({
                 placeholder="https://… （留空表示无背景图）"
                 className="h-8 text-xs"
               />
+            </div>
+            {/* 背景渐变：叠加在背景色之上；同时设置背景图时渐变位于图片下层 */}
+            <div className="space-y-2 rounded-md border p-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs text-muted-foreground">背景渐变</Label>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px]"
+                  onClick={() =>
+                    updatePage({
+                      backgroundGradient: page.backgroundGradient
+                        ? null
+                        : { from: "#1e293b", to: "#0f172a", angle: 135 },
+                    })
+                  }
+                >
+                  {page.backgroundGradient ? "取消渐变" : "启用渐变"}
+                </Button>
+              </div>
+              {page.backgroundGradient ? (
+                <div className="grid grid-cols-3 items-end gap-2">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="page-grad-from"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      起始色
+                    </Label>
+                    <input
+                      id="page-grad-from"
+                      type="color"
+                      value={page.backgroundGradient.from}
+                      onChange={(e) =>
+                        updatePage({
+                          backgroundGradient: {
+                            ...page.backgroundGradient!,
+                            from: e.target.value,
+                          },
+                        })
+                      }
+                      className="h-6 w-full cursor-pointer rounded border border-border bg-transparent p-0"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="page-grad-to"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      结束色
+                    </Label>
+                    <input
+                      id="page-grad-to"
+                      type="color"
+                      value={page.backgroundGradient.to}
+                      onChange={(e) =>
+                        updatePage({
+                          backgroundGradient: {
+                            ...page.backgroundGradient!,
+                            to: e.target.value,
+                          },
+                        })
+                      }
+                      className="h-6 w-full cursor-pointer rounded border border-border bg-transparent p-0"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="page-grad-angle"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      角度（度）
+                    </Label>
+                    <Input
+                      id="page-grad-angle"
+                      type="number"
+                      min={0}
+                      max={360}
+                      value={page.backgroundGradient.angle}
+                      onChange={(e) =>
+                        updatePage({
+                          backgroundGradient: {
+                            ...page.backgroundGradient!,
+                            angle: Math.max(0, Math.min(360, Number(e.target.value) || 0)),
+                          },
+                        })
+                      }
+                      className="h-6 text-xs"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="page-font" className="text-xs text-muted-foreground">
+                报表字体
+              </Label>
+              <Input
+                id="page-font"
+                value={page.fontFamily ?? ""}
+                onChange={(e) => updatePage({ fontFamily: e.target.value })}
+                placeholder="留空使用默认字体；可填字体名或 CSS 字体栈"
+                className="h-8 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="page-chart-text" className="text-xs font-normal">
+                  图表文字色
+                </Label>
+                <div className="flex items-center gap-1">
+                  {page.chartTextColor ? (
+                    <button
+                      type="button"
+                      title="恢复默认"
+                      onClick={() => updatePage({ chartTextColor: "" })}
+                      className="text-[10px] text-muted-foreground hover:text-foreground"
+                    >
+                      清除
+                    </button>
+                  ) : null}
+                  <input
+                    id="page-chart-text"
+                    type="color"
+                    value={page.chartTextColor || "#475569"}
+                    onChange={(e) => updatePage({ chartTextColor: e.target.value })}
+                    className="h-6 w-9 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="page-chart-grid" className="text-xs font-normal">
+                  图表网格色
+                </Label>
+                <div className="flex items-center gap-1">
+                  {page.chartGridColor ? (
+                    <button
+                      type="button"
+                      title="恢复默认"
+                      onClick={() => updatePage({ chartGridColor: "" })}
+                      className="text-[10px] text-muted-foreground hover:text-foreground"
+                    >
+                      清除
+                    </button>
+                  ) : null}
+                  <input
+                    id="page-chart-grid"
+                    type="color"
+                    value={page.chartGridColor || "#e2e8f0"}
+                    onChange={(e) => updatePage({ chartGridColor: e.target.value })}
+                    className="h-6 w-9 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>

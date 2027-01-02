@@ -38,6 +38,9 @@ export const CHART_TYPE_LABELS: Record<ChartType, string> = {
   decomposition: "分解树",
   funnel: "漏斗图",
   radialBar: "径向条形图",
+  gauge: "仪表盘",
+  calendar: "日历",
+  gantt: "甘特图",
   table: "表格",
   kpi: "数值卡",
   map: "填充地图",
@@ -64,7 +67,12 @@ export function wellLabels(type: ChartType): WellLabels {
     case "treemap":
     case "funnel":
     case "radialBar":
+    case "gauge":
       return { dimension: "类别", series: "详细级别（可选）", measures: "值" };
+    case "calendar":
+      return { dimension: "日期", series: "详细级别（可选）", measures: "值（可选）" };
+    case "gantt":
+      return { dimension: "任务", series: "详细级别（可选）", measures: "值（可选）" };
     case "decomposition":
       return { dimension: "说明依据", series: "详细级别（可选）", measures: "分析" };
     case "table":

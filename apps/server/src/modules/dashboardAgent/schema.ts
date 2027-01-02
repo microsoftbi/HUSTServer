@@ -81,6 +81,7 @@ export const CHART_WHITELIST = [
   'scatter',
   'treemap',
   'funnel',
+  'gauge',
   'table',
   'kpi',
   'matrix',

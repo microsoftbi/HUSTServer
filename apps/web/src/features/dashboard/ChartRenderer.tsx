@@ -8,6 +8,7 @@ import {
   ComposedChart,
   Funnel,
   FunnelChart,
+  LabelList,
   Legend,
   Line,
   LineChart,
@@ -29,6 +30,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import type {
   ButtonAction,
   CellValue,
+  ChartAppearance,
+  ChartType,
   ChartWidget,
   Dataset,
   FieldFormat,
@@ -51,6 +54,10 @@ import { MapChart } from "./MapChart";
 import { PivotTable } from "./PivotTable";
 import { TreemapChart } from "./TreemapChart";
 import { DecompositionTree } from "./DecompositionTree";
+import { GaugeChart } from "./GaugeChart";
+import { CalendarChart } from "./CalendarChart";
+import { GanttChart } from "./GanttChart";
+import { mixWithWhite, withAlpha } from "@bi/lib/style";
 import { formatCell, formatNumber } from "@bi/lib/format";
 import { formatDateLabel } from "@bi/lib/slicer";
 import {
@@ -89,7 +96,26 @@ interface ChartRendererProps {
   onWidgetChange?: (patch: Partial<ChartWidget>) => void;
   /** 按钮类装饰元素的点击动作 */
   onButtonAction?: (action: ButtonAction) => void;
+  /** 页面级图表外观：文字色 / 网格线色 / 字体 */
+  appearance?: ChartAppearance;
 }
+
+/** 受柱形图增强选项（隐藏坐标轴 / 圆角 / 渐变 / 数值标签等）影响的图表类型 */
+const BAR_TYPES: ChartType[] = [
+  "bar",
+  "stackedBar",
+  "stackedBar100",
+  "horizontalBar",
+  "horizontalStackedBar",
+  "combo",
+];
+
+/** 堆叠类图表：数值标签居中显示 */
+const STACKED_TYPES: ChartType[] = [
+  "stackedBar",
+  "stackedBar100",
+  "horizontalStackedBar",
+];
 
 /**
  * 包装层：截断数据集需要先向服务端要聚合结果，hook 不能放在有早返回的内容层里，
@@ -128,6 +154,7 @@ function ChartRendererBody({
   onPointClick,
   onWidgetChange,
   onButtonAction,
+  appearance,
   pushed,
 }: ChartRendererBodyProps) {
   // 装饰元素不依赖数据集，需在「数据集丢失 / 未配置度量」判断之前分流
@@ -151,6 +178,26 @@ function ChartRendererBody({
     );
   }
 
+  // 仪表板筛选器先过滤行，交叉筛选再叠加，最后重新聚合
+  const filtered = filterDataset(applyValueFilters(dataset, filters), crossFilter);
+
+  // 日历 / 甘特图：基于明细行自绘（不依赖聚合结果与度量），在「未配置度量」判断之前分流
+  if (widget.type === "calendar" || widget.type === "gantt") {
+    const pageTextColor = appearance?.textColor?.trim() || undefined;
+    return (
+      <>
+        {widget.type === "calendar" ? (
+          <CalendarChart widget={widget} dataset={filtered} textColor={pageTextColor} />
+        ) : (
+          <GanttChart widget={widget} dataset={filtered} textColor={pageTextColor} />
+        )}
+        {dataset.truncated ? (
+          <PartialRowsHint shown={dataset.rows.length} total={dataset.rowCount} />
+        ) : null}
+      </>
+    );
+  }
+
   if (widget.encoding.measures.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -159,8 +206,6 @@ function ChartRendererBody({
     );
   }
 
-  // 仪表板筛选器先过滤行，交叉筛选再叠加，最后重新聚合
-  const filtered = filterDataset(applyValueFilters(dataset, filters), crossFilter);
   // 当前层级分组字段（与下推规格保持一致：X 轴多字段自动成层 / 钻取 / 展开）
   const dimensions = effectiveDimensions(widget.encoding, widget.drill);
   /**
@@ -181,6 +226,11 @@ function ChartRendererBody({
   );
   const keys = agg.series.length > 0 ? agg.series : agg.measureKeys;
   const showLegend = widget.showLegend ?? true;
+  /** 页面级图表外观（来自页面设置；未设置时沿用默认主题色） */
+  const textColor = appearance?.textColor?.trim() || undefined;
+  const gridColor = appearance?.gridColor?.trim() || undefined;
+  const tickStyle = (fontSize = 11) => (textColor ? { fontSize, fill: textColor } : { fontSize });
+  const legendStyle = { fontSize: 12, ...(textColor ? { color: textColor } : {}) };
 
   /** 各数值列的合计，用于工具提示中的占比 */
   const totals = new Map<string, number>();
@@ -273,37 +323,176 @@ function ChartRendererBody({
   }
 
   if (widget.type === "kpi") {
-    // 扁平卡片（高度较小）时数值与标签并排，避免上下堆叠被标题栏和内边距裁切
-    const flat = widget.layout.h < 110;
+    const kpi = widget.kpi ?? {};
+    const progress =
+      typeof kpi.progress === "number" && kpi.progress > 0
+        ? Math.min(100, kpi.progress)
+        : 0;
+    const enhanced = Boolean(
+      kpi.subtitle?.trim() ||
+        kpi.trend?.text?.trim() ||
+        kpi.icon?.trim() ||
+        progress > 0 ||
+        kpi.align ||
+        kpi.valueColor?.trim() ||
+        (kpi.valueFontSize && kpi.valueFontSize > 0),
+    );
+    // 扁平卡片（高度较小且未配置增强项）时数值与标签并排，避免上下堆叠被标题栏和内边距裁切
+    const flat = widget.layout.h < 110 && !enhanced;
+    const totalsOf = (k: string) =>
+      agg.data.reduce((acc, d) => {
+        const v = d[k];
+        return acc + (typeof v === "number" ? v : 0);
+      }, 0);
+
+    if (flat) {
+      return (
+        <div className="flex h-full items-center justify-center gap-3">
+          {keys.map((k, i) => (
+            <div key={k} className="flex items-baseline gap-1.5">
+              <div
+                className="text-xl font-bold tabular-nums"
+                style={{ color: colorAt(i) }}
+              >
+                {formatCell(totalsOf(k), formatOf(k))}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    const align = kpi.align ?? "center";
+    const justify =
+      align === "left"
+        ? "justify-start"
+        : align === "right"
+          ? "justify-end"
+          : "justify-center";
+    const itemsAlign =
+      align === "left"
+        ? "items-start"
+        : align === "right"
+          ? "items-end"
+          : "items-center";
+    const valueSize =
+      kpi.valueFontSize && kpi.valueFontSize > 0
+        ? kpi.valueFontSize
+        : widget.layout.h < 110
+          ? 20
+          : 30;
+    const trend = kpi.trend;
+    const trendText = trend?.text?.trim() ?? "";
+    const trendColor =
+      trend?.direction === "down"
+        ? "#dc2626"
+        : trend?.direction === "flat"
+          ? "#64748b"
+          : "#16a34a";
+    const arrow =
+      trend?.direction === "down"
+        ? "↓"
+        : trend?.direction === "flat"
+          ? "→"
+          : "↑";
+
+    /** 高度较小的卡片：数值与标签并排，避免增强项上下堆叠被裁切 */
+    const compact = widget.layout.h < 110;
+    const subColor = textColor || undefined;
+
     return (
       <div
-        className={`flex h-full items-center justify-center ${flat ? "gap-3" : "gap-8"}`}
+        className={
+          compact
+            ? `flex h-full flex-wrap items-center gap-x-6 gap-y-1 ${justify}`
+            : `flex h-full flex-col ${itemsAlign} ${justify} gap-4 px-1`
+        }
+        style={{ color: textColor }}
       >
         {keys.map((k, i) => {
-          const total = agg.data.reduce((acc, d) => {
-            const v = d[k];
-            return acc + (typeof v === "number" ? v : 0);
-          }, 0);
+          const color = kpi.valueColor?.trim() || colorAt(i);
+          if (compact) {
+            return (
+              <div
+                key={k}
+                className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5"
+                style={{ textAlign: align }}
+              >
+                {kpi.icon?.trim() ? (
+                  <span className="text-sm leading-none">{kpi.icon.trim()}</span>
+                ) : null}
+                <span
+                  className="font-bold leading-none tabular-nums"
+                  style={{ color, fontSize: valueSize }}
+                >
+                  {formatCell(totalsOf(k), formatOf(k))}
+                </span>
+                {trendText ? (
+                  <span
+                    className="inline-flex items-center gap-0.5 text-[11px] font-medium leading-none"
+                    style={{ color: trendColor }}
+                  >
+                    {arrow} {trendText}
+                  </span>
+                ) : null}
+              </div>
+            );
+          }
           return (
             <div
               key={k}
-              className={flat ? "flex items-baseline gap-1.5" : "text-center"}
+              className="flex w-full flex-col gap-1"
+              style={{
+                textAlign: align,
+                alignItems:
+                  align === "left"
+                    ? "flex-start"
+                    : align === "right"
+                      ? "flex-end"
+                      : "center",
+              }}
             >
-              <div
-                className={`font-bold tabular-nums ${flat ? "text-xl" : "text-3xl"}`}
-                style={{ color: colorAt(i) }}
-              >
-                {formatCell(total, formatOf(k))}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 gap-y-0.5">
+                {kpi.icon?.trim() ? (
+                  <span className="text-base leading-none">{kpi.icon.trim()}</span>
+                ) : null}
+                <span
+                  className="font-bold leading-none tabular-nums"
+                  style={{ color, fontSize: valueSize }}
+                >
+                  {formatCell(totalsOf(k), formatOf(k))}
+                </span>
+                {trendText ? (
+                  <span
+                    className="inline-flex items-center gap-0.5 text-xs font-medium leading-none"
+                    style={{ color: trendColor }}
+                  >
+                    {arrow} {trendText}
+                  </span>
+                ) : null}
               </div>
-              <div
-                className={
-                  flat
-                    ? "text-[11px] text-muted-foreground"
-                    : "mt-1 text-xs text-muted-foreground"
-                }
-              >
-                {k}
-              </div>
+              {kpi.subtitle?.trim() ? (
+                <div
+                  className="text-[11px] leading-snug text-muted-foreground"
+                  style={subColor ? { color: subColor, opacity: 0.6 } : undefined}
+                >
+                  {kpi.subtitle.trim()}
+                </div>
+              ) : null}
+              {progress > 0 ? (
+                <div
+                  className="mt-1 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full"
+                  style={{ background: "rgba(148, 163, 184, 0.25)" }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${progress}%`,
+                      background: kpi.progressColor?.trim() || color,
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
           );
         })}
@@ -467,6 +656,19 @@ function ChartRendererBody({
     value: typeof d[valueKey] === "number" ? d[valueKey] : 0,
   }));
 
+  // 仪表盘：自绘 SVG 弧形（多分段 + 中心数值 + 图例列表），不经过 Recharts
+  if (type === "gauge") {
+    return (
+      <GaugeChart
+        data={namedData}
+        options={widget.gauge}
+        showLegend={showLegend}
+        format={formatOf(valueKey)}
+        textColor={textColor}
+      />
+    );
+  }
+
   /** 参考线取值：统计量按当前数据计算；目标值 / 固定值直接取配置 */
   const referenceValue = (line: ReferenceLineConfig): number | null => {
     switch (line.kind) {
@@ -577,35 +779,100 @@ function ChartRendererBody({
     return nodes;
   }
 
+  // —— 柱形 / 条形图增强：隐藏坐标轴与网格、圆角、柱宽、数值标签、渐变 / 条纹、分类自定义色 ——
+  const isBarLike = BAR_TYPES.includes(type);
+  const barOpts = widget.bar ?? {};
+  const hideAxes = isBarLike && !!barOpts.hideAxes;
+  const hideGrid = isBarLike && !!barOpts.hideGrid;
+  const barHorizontal = type === "horizontalBar" || type === "horizontalStackedBar";
+  /** 参与渐变 / 条纹定义的颜色集合（系列色 + 分类自定义色） */
+  const barFillColors = Array.from(
+    new Set([
+      ...keys.map((_, i) => colorAt(i)),
+      ...Object.values(barOpts.categoryColors ?? {}).filter(Boolean),
+    ]),
+  );
+  const barFillId = (color: string, kind: "grad" | "stripe") =>
+    `url(#bi-${kind}-${Math.max(0, barFillColors.indexOf(color))})`;
+  const barDefs =
+    isBarLike && (barOpts.gradient || barOpts.pattern === "stripes")
+      ? barFillColors.map((c, idx) =>
+          barOpts.pattern === "stripes" ? (
+            <pattern
+              key={`bi-p-${idx}`}
+              id={`bi-stripe-${idx}`}
+              patternUnits="userSpaceOnUse"
+              width="6"
+              height="6"
+              patternTransform="rotate(45)"
+            >
+              <rect width="6" height="6" fill={withAlpha(c, 28)} />
+              <rect width="2.2" height="6" fill={c} />
+            </pattern>
+          ) : (
+            <linearGradient
+              key={`bi-g-${idx}`}
+              id={`bi-grad-${idx}`}
+              x1="0"
+              y1="0"
+              x2={barHorizontal ? "1" : "0"}
+              y2={barHorizontal ? "0" : "1"}
+            >
+              <stop offset="0%" stopColor={mixWithWhite(c, 0.35)} />
+              <stop offset="100%" stopColor={c} />
+            </linearGradient>
+          ),
+        )
+      : null;
+  const gridNode = (key: string) =>
+    hideGrid ? null : (
+      <CartesianGrid
+        key={key}
+        strokeDasharray="3 3"
+        {...(gridColor ? { stroke: gridColor } : { className: "stroke-muted" })}
+      />
+    );
+  const defsNode = barDefs ? <defs key="defs">{barDefs}</defs> : null;
+
   const cartesianAxes = [
-    <CartesianGrid key="grid" strokeDasharray="3 3" className="stroke-muted" />,
+    defsNode,
+    gridNode("grid"),
     ...referenceNodes("y"),
-    <XAxis
-      key="x"
-      dataKey={categoryKey}
-      tick={{ fontSize: 11 }}
-      tickFormatter={categoryLabel}
-      interval="preserveStartEnd"
-    />,
-    <YAxis key="y" tick={{ fontSize: 11 }} width={yAxisWidth} tickFormatter={tickFormat} />,
+    hideAxes ? null : (
+      <XAxis
+        key="x"
+        dataKey={categoryKey}
+        tick={tickStyle()}
+        tickFormatter={categoryLabel}
+        interval="preserveStartEnd"
+      />
+    ),
+    hideAxes ? null : (
+      <YAxis key="y" tick={tickStyle()} width={yAxisWidth} tickFormatter={tickFormat} />
+    ),
     categoryTooltip("tooltip"),
-    showLegend ? <Legend key="legend" wrapperStyle={{ fontSize: 12 }} /> : null,
+    showLegend ? <Legend key="legend" wrapperStyle={legendStyle} /> : null,
   ];
 
   const horizontalAxes = [
-    <CartesianGrid key="grid" strokeDasharray="3 3" className="stroke-muted" />,
+    defsNode,
+    gridNode("grid"),
     ...referenceNodes("x"),
-    <XAxis key="x" type="number" tick={{ fontSize: 11 }} tickFormatter={tickFormat} />,
-    <YAxis
-      key="y"
-      type="category"
-      dataKey={categoryKey}
-      tick={{ fontSize: 11 }}
-      tickFormatter={categoryLabel}
-      width={72}
-    />,
+    hideAxes ? null : (
+      <XAxis key="x" type="number" tick={tickStyle()} tickFormatter={tickFormat} />
+    ),
+    hideAxes ? null : (
+      <YAxis
+        key="y"
+        type="category"
+        dataKey={categoryKey}
+        tick={tickStyle()}
+        tickFormatter={categoryLabel}
+        width={72}
+      />
+    ),
     categoryTooltip("tooltip"),
-    showLegend ? <Legend key="legend" wrapperStyle={{ fontSize: 12 }} /> : null,
+    showLegend ? <Legend key="legend" wrapperStyle={legendStyle} /> : null,
   ];
 
   const margin = { top: 8, right: 8, left: 0, bottom: 0 };
@@ -668,8 +935,19 @@ function ChartRendererBody({
       conditional && appliesTo(conditional, target)
         ? chartFill(value ?? null, rangeFor(target), conditional)
         : undefined;
+    // 柱形图：分类自定义色 + 渐变 / 条纹填充
+    let resolved = override ?? fill;
+    if (isBarLike && !override) {
+      const baseColor = barOpts.categoryColors?.[label] || fill;
+      resolved =
+        barOpts.pattern === "stripes"
+          ? barFillId(baseColor, "stripe")
+          : barOpts.gradient
+            ? barFillId(baseColor, "grad")
+            : baseColor;
+    }
     return {
-      fill: override ?? fill,
+      fill: resolved,
       fillOpacity: opacity,
       className: interactive ? "cursor-pointer" : undefined,
       onClick: interactive
@@ -678,22 +956,53 @@ function ChartRendererBody({
     };
   }
 
+  /** 生成一个柱形系列：圆角 / 柱宽 / 数值标签 / 分类自定义色与渐变条纹填充 */
+  function barSeries(
+    k: string,
+    i: number,
+    opts: { stackId?: string; horizontal?: boolean; stacked?: boolean; top?: boolean },
+  ) {
+    const horizontal = opts.horizontal ?? false;
+    const stacked = opts.stacked ?? false;
+    const edge = Math.max(0, barOpts.cornerRadius ?? (stacked ? 0 : 3));
+    let radius: number | [number, number, number, number] = 0;
+    if (edge > 0 && (opts.top ?? true)) {
+      radius = horizontal ? [0, edge, edge, 0] : [edge, edge, 0, 0];
+    }
+    const barSize =
+      barOpts.barSize && barOpts.barSize > 0 ? barOpts.barSize : undefined;
+    return (
+      <Bar
+        key={`${k}-${opts.stackId ?? "bar"}`}
+        dataKey={k}
+        stackId={opts.stackId}
+        radius={radius}
+        barSize={barSize}
+      >
+        {barOpts.showValueLabels ? (
+          <LabelList
+            dataKey={k}
+            position={stacked ? "center" : horizontal ? "right" : "top"}
+            formatter={(value: unknown) => formatNumber(Number(value), formatOf(k))}
+            fill={stacked ? "#ffffff" : textColor || "#4b5563"}
+            fontSize={10}
+            fontWeight={500}
+          />
+        ) : null}
+        {chartData.map((row, ri) => (
+          <Cell key={ri} {...pointProps(categoryOf(row), colorAt(i), row[k], k)} />
+        ))}
+      </Bar>
+    );
+  }
+
   function renderChart() {
     switch (type) {
       case "bar":
         return (
           <BarChart data={chartData} margin={margin}>
             {cartesianAxes}
-            {keys.map((k, i) => (
-              <Bar key={k} dataKey={k} radius={[3, 3, 0, 0]}>
-                {chartData.map((row, ri) => (
-                  <Cell
-                    key={ri}
-                    {...pointProps(categoryOf(row), colorAt(i), row[k], k)}
-                  />
-                ))}
-              </Bar>
-            ))}
+            {keys.map((k, i) => barSeries(k, i, {}))}
           </BarChart>
         );
       case "stackedBar":
@@ -701,48 +1010,34 @@ function ChartRendererBody({
         return (
           <BarChart data={chartData} margin={margin}>
             {cartesianAxes}
-            {keys.map((k, i) => (
-              <Bar key={k} dataKey={k} stackId="a">
-                {chartData.map((row, ri) => (
-                  <Cell
-                    key={ri}
-                    {...pointProps(categoryOf(row), colorAt(i), row[k], k)}
-                  />
-                ))}
-              </Bar>
-            ))}
+            {keys.map((k, i) =>
+              barSeries(k, i, {
+                stackId: "a",
+                stacked: true,
+                top: i === keys.length - 1,
+              }),
+            )}
           </BarChart>
         );
       case "horizontalBar":
         return (
           <BarChart data={chartData} layout="vertical" margin={margin}>
             {horizontalAxes}
-            {keys.map((k, i) => (
-              <Bar key={k} dataKey={k} radius={[0, 3, 3, 0]}>
-                {chartData.map((row, ri) => (
-                  <Cell
-                    key={ri}
-                    {...pointProps(categoryOf(row), colorAt(i), row[k], k)}
-                  />
-                ))}
-              </Bar>
-            ))}
+            {keys.map((k, i) => barSeries(k, i, { horizontal: true }))}
           </BarChart>
         );
       case "horizontalStackedBar":
         return (
           <BarChart data={chartData} layout="vertical" margin={margin}>
             {horizontalAxes}
-            {keys.map((k, i) => (
-              <Bar key={k} dataKey={k} stackId="a">
-                {chartData.map((row, ri) => (
-                  <Cell
-                    key={ri}
-                    {...pointProps(categoryOf(row), colorAt(i), row[k], k)}
-                  />
-                ))}
-              </Bar>
-            ))}
+            {keys.map((k, i) =>
+              barSeries(k, i, {
+                stackId: "a",
+                stacked: true,
+                horizontal: true,
+                top: i === keys.length - 1,
+              }),
+            )}
           </BarChart>
         );
       case "line":
@@ -800,14 +1095,7 @@ function ChartRendererBody({
             {cartesianAxes}
             {keys.map((k, i) =>
               i === 0 ? (
-                <Bar key={k} dataKey={k} radius={[3, 3, 0, 0]}>
-                  {chartData.map((row, ri) => (
-                    <Cell
-                      key={ri}
-                      {...pointProps(categoryOf(row), colorAt(i), row[k], k)}
-                    />
-                  ))}
-                </Bar>
+                barSeries(k, i, {})
               ) : (
                 <Line
                   key={k}
@@ -824,9 +1112,9 @@ function ChartRendererBody({
       case "pie":
       case "donut":
         return (
-          <PieChart>
+          <PieChart margin={{ top: 10, right: 8, bottom: 4, left: 8 }}>
             {singleTooltip("tooltip")}
-            {showLegend ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+            {showLegend ? <Legend wrapperStyle={legendStyle} /> : null}
             <Pie
               data={agg.data}
               dataKey={valueKey}
@@ -835,9 +1123,31 @@ function ChartRendererBody({
               cy="50%"
               innerRadius={type === "donut" ? "45%" : 0}
               outerRadius="70%"
-              label={(p: PieLabelRenderProps) =>
-                formatNumber(Number(p.value), formatOf(valueKey))
-              }
+              label={(p: PieLabelRenderProps) => {
+                const pe = p as unknown as {
+                  x?: number;
+                  y?: number;
+                  textAnchor?: string;
+                  index?: number;
+                  name?: string;
+                };
+                return (
+                  <text
+                    key={`pie-label-${pe.name ?? pe.index ?? 0}`}
+                    x={pe.x}
+                    y={pe.y}
+                    textAnchor={
+                      (pe.textAnchor as "start" | "middle" | "end" | undefined) ??
+                      "middle"
+                    }
+                    dominantBaseline="central"
+                    fill={textColor || "#4b5563"}
+                    fontSize={11}
+                  >
+                    {formatNumber(Number(p.value), formatOf(valueKey))}
+                  </text>
+                );
+              }}
             >
               {agg.data.map((row, i) => (
                 <Cell
@@ -851,17 +1161,17 @@ function ChartRendererBody({
       case "scatter":
         return (
           <ScatterChart margin={margin}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            {gridNode("grid")}
             <XAxis
               dataKey={categoryKey}
               type="number"
-              tick={{ fontSize: 11 }}
+              tick={tickStyle()}
               name={categoryKey}
             />
             <YAxis
               dataKey={valueKey}
               type="number"
-              tick={{ fontSize: 11 }}
+              tick={tickStyle()}
               width={48}
               tickFormatter={tickFormat}
             />
@@ -900,7 +1210,7 @@ function ChartRendererBody({
               ))}
             </RadialBar>
             {namedTooltip("tooltip")}
-            {showLegend ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+            {showLegend ? <Legend wrapperStyle={legendStyle} /> : null}
           </RadialBarChart>
         );
       default:

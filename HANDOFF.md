@@ -1,8 +1,8 @@
 # HANDOFF · 个人数据工作台（HUSTServer）
 
-> 交接文档 · 更新于 2026-10-25
+> 交接文档 · 更新于 2027-01-02
 > 用途：换账号 / 换电脑后，让接手的 AI 或开发者在一小时内理解项目全貌并继续开发。
-> 本文件由 `HANDOVER.md` 更名而来（git 中仍显示为删除 `HANDOVER.md` + 新增 `HANDOFF.md`）。
+> 本文件由 `HANDOVER.md` 更名而来（更名已在 `ce1b5d3` 提交）。
 
 ---
 
@@ -12,11 +12,11 @@
 |---|---|
 | 产品名 | **个人数据工作台**（内部标识仍为 HUSTServer） |
 | 仓库 | `git@github.com:microsoftbi/HUSTServer.git`（origin） |
-| 当前分支 / 提交 | `main` / `bc05b3f`（已推送，与 origin/main 一致） |
-| 技术栈 | pnpm monorepo · React 19 + Vite 6 + Tailwind v4 · Fastify 5 + better-sqlite3 · DuckDB · mssql · Monaco |
+| 当前分支 / 提交 | `main` / `972e52e`（最近提交；**工作区有未提交改动**，见 10.3） |
+| 技术栈 | pnpm monorepo · React 19 + Vite 6 + Tailwind v4 · Fastify 5 + better-sqlite3 · DuckDB · mssql · Monaco · Electron（`apps/desktop`） |
 | 运行方式 | 无 Docker，macOS 本机运行；生产默认 `http://127.0.0.1:8787`，开发前端 `5173` |
-| 代码规模 | 62 个测试文件 / 438 个用例全部通过（2026-10-25 实测，约 10s） |
-| 当前状态 | 工作流、Job、数据模型、仪表板、权限、审计主线完整；最近新增 **AI 智能体（Text2SQL）**、**数据模型数据标签**、**会话长度统计与增量压缩**、**Alteryx 风格工作流节点（共 24 种）**、**Power BI 风格仪表板视图/插入能力** |
+| 代码规模 | 69 个测试文件 / 560 个用例：547 通过 / 13 失败（2027-01-02 实测，约 13s；失败清单见 9.1） |
+| 当前状态 | 工作流、Job、数据模型、仪表板、权限、审计主线完整；最近新增 **AI 智能体（Text2SQL）**、**数据模型数据标签**、**会话长度统计与增量压缩**、**Alteryx 风格工作流节点（共 24 种）**、**仪表板视觉对象增强（`gauge` / `calendar` / `gantt`、柱形图/KPI/卡片特效/页面设置）**、**仪表板 AI 助手面板**；已移除设计器内「AI 生成」抽屉 |
 
 **新电脑最短恢复路径**（详见第 1 节）：
 
@@ -54,6 +54,7 @@ node apps/server/dist/index.js
 
 > ⚠️ 迁库必须沿用旧机器的 `ENCRYPTION_KEY`。仓库根目录**没有 `.env`**（gitignore），项目也**不加载 dotenv**。
 > 本轮开发期间使用的是 `/tmp/hustserver.env`（chmod 600）保存 `SESSION_SECRET` / `ENCRYPTION_KEY` / `HUSTSERVER_HOST` / `HUSTSERVER_PORT`；这是临时文件，清理 `/tmp` 后会丢失，接手前请从旧机器或密码管理器找回密钥。
+> 本机 DEV 环境当前从 `~/hustserver/DEV/desktop-secrets.json`（字段 `sessionSecret` / `encryptionKey`）读取密钥启动后端，数据目录 `~/hustserver/DEV`。
 
 ### 1.3 数据迁移（可选）
 
@@ -115,7 +116,7 @@ bash scripts/install-macos-service.sh          # 卸载加 --uninstall
 ### 1.5 恢复后的验收
 
 ```bash
-pnpm test                                  # 期望 62 files / 438 tests 全通过
+pnpm test                                  # 当前 69 files / 560 tests；已知 4 文件 13 例失败，见 9.1
 pnpm --filter @hustserver/web typecheck
 pnpm build
 ```
@@ -139,7 +140,7 @@ HUSTServer/
 │   │   │   ├── plugins/        # requireAuth / requireCap 能力守卫
 │   │   │   └── modules/        # 按领域拆分的 repo + routes + service
 │   │   └── test/               # 后端 + 引擎集成测试
-│   └── web/                    # React 19 控制台 + 仪表板编辑器
+│   ├── web/                    # React 19 控制台 + 仪表板编辑器
 │       ├── src/
 │       │   ├── App.tsx         # 全部路由与能力门禁
 │       │   ├── api.ts          # 同源 fetch 客户端（Cookie 会话 + ApiClientError.detail）
@@ -147,9 +148,10 @@ HUSTServer/
 │       │   ├── roles.ts        # 四角色八能力（与后端同名）
 │       │   ├── pages/          # 含 AssistantPage.tsx（AI 智能体）
 │       │   ├── components/     # Layout、通用 UI、sql-editor、markdown-editor、models 弹窗
-│       │   └── features/dashboard/   # 仪表板自包含模块（重点，59 文件）
+│       │   └── features/dashboard/   # 仪表板自包含模块（重点，77 文件）
 │       ├── DATA/               # 资源库默认根目录（gitignored）
 │       └── test/               # 前端纯函数测试
+│   └── desktop/                # Electron 桌面端壳（加载同一份 web 构建产物，见 10.4-B）
 ├── packages/
 │   ├── engine/                 # HUSTERYX 执行引擎移植（DuckDB + mssql + xlsx）
 │   │   └── src/
@@ -185,7 +187,7 @@ HUSTServer/
 2. **服务层**：`apps/server`，Fastify 5；REST + SSE、Cookie 会话、RBAC、Cron 调度、运行/Job 编排、连接密码加密、模型管理、AI 智能体、静态托管。
 3. **执行引擎**：`packages/engine`（HUSTERYX 基线 `39451d8`），DuckDB 计算 + mssql 读写，按拓扑序执行节点；同时把 CSV/Excel/SQL Server 数据物化进 `models.duckdb`。
 4. **存储**：
-   - SQLite `~/.hustserver/metadata.sqlite`：全部元数据（含 AI 会话、数据标签）；
+   - SQLite `~/.hustserver/metadata.sqlite`：全部元数据（含 AI 会话、数据标签、`settings` 中的 AI 配置：`assistant.apiBase` / `assistant.model` 明文，`assistant.apiKeyEnc` 为 `ENCRYPTION_KEY` 加密密文；`*.sqlite*` 已在 `.gitignore`）；
    - DuckDB `~/.hustserver/models.duckdb`：数据模型；
    - 目录：`uploads/`、`outputs/`、`spill/`；
    - 资源库：默认 `apps/web/DATA`（`HUSTSERVER_RESOURCE_DIR` 可覆盖）。
@@ -261,6 +263,21 @@ AssistantPage → POST /api/assistant/chat { conversationId?, question, modelNam
 
 **当前限制**：AI 只能查询 DuckDB 数据模型，**还不能直接查询 SQL Server**；模型从数据推断，不做任意工具调用。
 
+### 3.7 仪表板 AI 助手链路
+
+```
+DashboardEditorPage（右侧「AI 助手」面板 DashboardAgentPanel）
+  → POST /api/dashboard-agent/chat { dashboardId, question, payload?, history? }
+  → 校验 dashboard.edit + 管理员/owner；读 assistant.* 配置（未配置 Key 返回 assistant_not_configured）
+  → 构建提示词：当前画布 payload（优先前端未保存改动）+ 数据模型表结构
+  → LLM 返回操作列表（新增/修改/删除视觉对象、重命名等）
+  → 前端 agent/apply.ts 把操作应用到画布
+```
+
+- 列表页「AI 创建仪表板」会新建空仪表板并跳转 `/dashboards/:id?agent=<需求描述>`，编辑页把 `agent` 参数作为 `DashboardAgentPanel` 的 `initialPrompt`。
+- 设计器内原「AI 生成」抽屉（`agent/AgentDashboardDrawer.tsx`、`agent/useDashboardAgent.ts`）已删除；服务端 `POST /api/dashboard-agent/plan`、`POST /api/dashboard-agent/generate` 端点仍保留。
+- 关键文件：[DashboardAgentPanel.tsx](apps/web/src/features/dashboard/agent/DashboardAgentPanel.tsx)、[apply.ts](apps/web/src/features/dashboard/agent/apply.ts)、[dashboardAgent/chat.ts](apps/server/src/modules/dashboardAgent/chat.ts)、[dashboardAgent/routes.ts](apps/server/src/modules/dashboardAgent/routes.ts)、[schema.ts](apps/server/src/modules/dashboardAgent/schema.ts)、[prompt.ts](apps/server/src/modules/dashboardAgent/prompt.ts)。
+
 ---
 
 ## 4. 关键约定与不变量（最容易踩的坑）
@@ -281,6 +298,9 @@ AssistantPage → POST /api/assistant/chat { conversationId?, question, modelNam
 14. **新增工作流节点固定路径**：`types.ts` 加类型 → 新建 `nodes/<name>.ts` → `engine/registry.ts` 注册 → 设计器元数据/配置面板 → **重启后端**。预览、运行日志等通用逻辑无需改动。
 15. **Monaco 体积控制**：只引 `editor.api.js` + 语言 register + `editor.worker.js?worker`，并设置 `self.MonacoEnvironment`（见 [sql-editor.tsx](apps/web/src/components/sql-editor.tsx)、[markdown-editor.tsx](apps/web/src/components/markdown-editor.tsx)）。不要全量引入 `monaco-editor`。
 16. **错误详情透传**：后端错误用 `{ error, detail }`；前端 `ApiClientError.detail` 优先展示（[api.ts](apps/web/src/api.ts)、[error-note.tsx](apps/web/src/components/ui/error-note.tsx)）。
+17. **仪表板样式扩展集中在三处**：`types.ts`（`WidgetStyle.gradient/backdropBlur/glow`、`PageConfig.backgroundGradient/fontFamily/chartTextColor/chartGridColor`、`ChartWidget.bar/gauge/kpi/calendar/gantt`）、`lib/style.ts`（`boxStyleOf` 输出渐变/模糊/发光）、`ReportCanvas.tsx`（卡片特效）与 `ChartRenderer.tsx`（图表外观透传）。新视觉效果优先复用这些字段，不要在单个图表组件里另造样式体系。
+18. **仪表板 AI 能力双入口**：列表页「AI 创建仪表板」走 `?agent=` → 编辑页 `DashboardAgentPanel`（`/api/dashboard-agent/chat`）；设计器不再有「AI 生成」抽屉。
+19. **AI API Key 存储位置**：密文存 `metadata.sqlite` 的 `settings` 表键 `assistant.apiKeyEnc`，用 `ENCRYPTION_KEY` 加密；换 `ENCRYPTION_KEY` 后需在「设置 → AI 智能体」重新填写。本机开发/DEV 实测数据目录为 `~/hustserver/DEV`（通过 `HUSTSERVER_DATA_DIR` 覆盖默认 `~/.hustserver`）。
 
 ---
 
@@ -305,6 +325,9 @@ AssistantPage → POST /api/assistant/chat { conversationId?, question, modelNam
 | 数据探索（只读 SQL + SQL Guard） | ✅ | [explore/](apps/server/src/modules/explore)、[DataExplorerPage.tsx](apps/web/src/pages/DataExplorerPage.tsx) |
 | 仪表板（列表 / 编辑 / 只读预览 / 多页签） | ✅ | `apps/web/src/features/dashboard/` |
 | 仪表板 Power BI 风格视图/插入 Ribbon | ✅ | `features/dashboard/`（书签播放、选择窗格、筛选器窗格、网格线、锁定、缩放、同步切片器） |
+| **仪表板视觉增强（样式/柱形图/KPI/卡片特效/页面设置）** | ✅ | [types.ts](apps/web/src/features/dashboard/types.ts)、[lib/style.ts](apps/web/src/features/dashboard/lib/style.ts)、[ReportCanvas.tsx](apps/web/src/features/dashboard/ReportCanvas.tsx)、[VisualizationsPane.tsx](apps/web/src/features/dashboard/VisualizationsPane.tsx) |
+| **仪表板新增视觉对象（`gauge` / `calendar` / `gantt`）** | ✅ | [GaugeChart.tsx](apps/web/src/features/dashboard/GaugeChart.tsx)、[CalendarChart.tsx](apps/web/src/features/dashboard/CalendarChart.tsx)、[GanttChart.tsx](apps/web/src/features/dashboard/GanttChart.tsx) |
+| **仪表板 AI 助手面板（对话式修改画布）** | ✅ | [DashboardAgentPanel.tsx](apps/web/src/features/dashboard/agent/DashboardAgentPanel.tsx)、[dashboardAgent/](apps/server/src/modules/dashboardAgent) |
 | 主页看板（数量卡片 + 新建趋势，横轴时间倒序） | ✅ | [overview/routes.ts](apps/server/src/modules/overview/routes.ts)、[HomePage.tsx](apps/web/src/pages/HomePage.tsx) |
 | 系统审计 + 审计入模 | ✅ | [audit/](apps/server/src/modules/audit)、[AuditPage.tsx](apps/web/src/pages/AuditPage.tsx) |
 | 系统设置（并发、日志保留、AI 智能体配置） | ✅ | [settings/](apps/server/src/modules/settings)、[SettingsPage.tsx](apps/web/src/pages/SettingsPage.tsx) |
@@ -319,15 +342,25 @@ AssistantPage → POST /api/assistant/chat { conversationId?, question, modelNam
 
 > 设计器菜单遵循 Alteryx：大图标 + 文字在图标下方、节点竖排、长名称折行；顶部 Ribbon 按「输入 / 转换 / 输出」三个 Tab 分组。新增节点后节点卡片会按与引擎一致的规则显示橙色缺项角标。
 
-### 5.2 仪表板视觉对象（20 种 + 切片器）
+### 5.2 仪表板视觉对象（23 种 + 切片器 + 4 种装饰）
 
-`bar`、`stackedBar`、`stackedBar100`、`horizontalBar`、`horizontalStackedBar`、`line`、`area`、`stackedArea`、`combo`、`pie`、`donut`、`scatter`、`treemap`、`decomposition`、`funnel`、`radialBar`、`table`、`kpi`、`map`、`matrix`，外加 `filter`（切片器）。
+`bar`、`stackedBar`、`stackedBar100`、`horizontalBar`、`horizontalStackedBar`、`line`、`area`、`stackedArea`、`combo`、`pie`、`donut`、`scatter`、`treemap`、`decomposition`、`funnel`、`radialBar`、`gauge`、`calendar`、`gantt`、`table`、`kpi`、`map`、`matrix`，外加 `filter`（切片器）与 `text` / `image` / `shape` / `button`（装饰元素，不绑定数据集）。
 
-- 常规图表用 recharts；树状图、分解树、切片器、填充地图、透视表为自绘 SVG/HTML，贴近 Power BI 行为。
+- 常规图表用 recharts；树状图、分解树、切片器、填充地图、透视表、仪表盘、日历、甘特图为自绘 SVG/HTML，贴近 Power BI 行为。
 - 字段拖拽协议：字段窗格 → 字段井 `application/x-bi-field`，可视化画廊 → 画布 `application/x-bi-visual`。
 - 切片器状态存于 `slicer.state` 并随仪表板保存；`lib/slicer.ts` 统一翻译为 `ValueFilter[]` 作用于本页所有图表。
 - 交叉筛选顺序：切片器 → 交叉筛选 → 聚合（[lib/highlight.ts](apps/web/src/features/dashboard/lib/highlight.ts)）。
 - 树状图/分解树纯函数在 [lib/treemap.ts](apps/web/src/features/dashboard/lib/treemap.ts)、[lib/decomposition.ts](apps/web/src/features/dashboard/lib/decomposition.ts)。
+
+**卡片 / 页面 / 图表增强（2027-01-02 工作区改动）**
+
+- 卡片样式 `WidgetStyle`：`gradient`（`from/to/angle`）、`backdropBlur`、`glow`（`color/blur`）；`boxStyleOf` 输出 `background` / `backdropFilter` / `boxShadow`。
+- 页面设置 `PageConfig`：`backgroundGradient`、`fontFamily`、`chartTextColor`、`chartGridColor`（`DashboardView.tsx` 页面设置面板 + `ReportCanvas.tsx` 透传）。
+- 柱形图配置 `ChartWidget.bar`：`hideAxes` / `hideGrid` / `cornerRadius` / `barSize` / `showValueLabels` / `gradient` / `pattern` / `categoryColors`；数值标签与饼图标签颜色跟随 `chartTextColor`（LabelList 需直接传 `fill/fontSize/fontWeight`，`style.fill` 不生效）。
+- KPI 配置 `ChartWidget.kpi`：`subtitle` / `trend` / `progress` / `progressColor` / `icon` / `valueColor` / `valueFontSize` / `align`；高度 `< 110` 自动切换紧凑横排；**不再显示聚合表达式行**（如 `sum(SalesAmount)`），只保留副标题。
+- 切片器透明化：`SlicerWidgetView.tsx` 在卡片有 `background/gradient` 时走 `transparentCard`，值列表 / 下拉框透出卡片底色。
+- 服务端白名单：`dashboardAgent/schema.ts` 的 `CHART_WHITELIST` 与提示词已加入 `gauge`。
+- DMTest「销售分析」仪表板已通过 API 应用深色玻璃主题（页面 `#0b1220` + 渐变、卡片 `#1e293b` 72% 透明 + 10px 模糊 + 蓝色发光、KPI 青蓝数值、柱形图渐变/无网格、切片器透明），数据存于 `~/hustserver/DEV/metadata.sqlite` 的 dashboard payload。
 
 ---
 
@@ -362,7 +395,7 @@ TRANSCRIPT_MESSAGE_MAX = 400 // 压缩时单条消息截断长度
 ### 6.3 已知问题
 
 1. **额度耗尽时调用失败**：DeepSeek 额度用尽会返回 429 `AccountQuotaExceeded`（每周额度，周一 00:00 +08:00 重置）。页面现在会展示该原始错误详情，可据此继续做错误分支开发。
-2. 无 server 端单测覆盖数据标签路由（`GET/PUT /api/models/:name/label`）；assistant 有 11 个用例。
+2. 无 server 端单测覆盖数据标签路由（`GET/PUT /api/models/:name/label`）；assistant 用例当前有 4 例失败（见 9.1）。
 3. 目前仅支持查询 DuckDB 数据模型，不支持 SQL Server 直查。
 
 ---
@@ -386,7 +419,9 @@ TRANSCRIPT_MESSAGE_MAX = 400 // 压缩时单条消息截断长度
 | **`model_labels`** | 每个模型一段 Markdown 数据标签（`model_name` 主键 / `content` / `updated_at`） |
 | **`assistant_conversations`** | AI 会话（`title`、`summary`、`compressed_until_seq`） |
 | **`assistant_messages`** | AI 消息（`seq` 唯一，含 `role`、`content`、SQL、结果 JSON） |
-| `settings` | 系统设置键值（覆盖环境变量），含 `assistant.*` |
+| `settings` | 系统设置键值（覆盖环境变量），含 `assistant.apiBase` / `assistant.model`（明文）与 `assistant.apiKeyEnc`（`ENCRYPTION_KEY` 加密密文） |
+
+> 历史提交 `805c9d6` 引入过 `dashboard_shares` / `dashboard_versions` / `notifications` / `dashboard_subscriptions` / `dashboard_alerts` / `model_rls_rules` / `dashboard_folders` 表及 `dashboards.folder_id`、`users.profile` 列；当前未提交工作区已把它们从 [migrate.ts](apps/server/src/db/migrate.ts) 中移除（相关 repo/前端弹窗文件仍残留），详见 10.3。
 
 ---
 
@@ -406,7 +441,8 @@ TRANSCRIPT_MESSAGE_MAX = 400 // 压缩时单条消息截断长度
 | 数据探索 | `GET /api/explore/models`、`POST /api/explore/columns`、`POST /api/explore/query` |
 | 资源库 | `GET /api/resources`、`GET /api/resources/tree`、`GET /api/resources/sheets`、`GET /api/resources/folders/tree`、`POST /api/resources/move`、`POST /api/resources/folders`、`POST /api/resources/files`、`PATCH/DELETE /api/resources/folders`、`PATCH/DELETE /api/resources/files`、`GET /api/resources/files/download` |
 | 结构探测 | `POST /api/schema/csv`、`POST /api/schema/excel`、`POST /api/schema/sqlserver` |
-| 仪表板 | `GET/POST /api/dashboards`、`GET/PUT/DELETE /api/dashboards/:id` |
+| 仪表板 | `GET/POST /api/dashboards`、`GET/PUT/DELETE /api/dashboards/:id`（当前仅 CRUD；共享/版本/订阅/告警/文件夹/embed 路由未挂载，见 10.3） |
+| 仪表板 AI 助手 | `GET /api/dashboard-agent/models`、`POST /api/dashboard-agent/plan`、`POST /api/dashboard-agent/chat`、`POST /api/dashboard-agent/generate` |
 | AI 智能体 | `GET /api/assistant/status`、`POST /api/assistant/chat`、`GET /api/assistant/conversations`、`GET /api/assistant/conversations/:id/messages`、`GET /api/assistant/conversations/:id/stats`、`POST /api/assistant/conversations/:id/compress`、`DELETE /api/assistant/conversations/:id` |
 | 主页 / 审计 / 设置 | `GET /api/admin/overview`、`GET /api/admin/audit-logs`、`POST /api/admin/audit-logs/load-model`、`GET/PUT /api/admin/settings` |
 
@@ -417,15 +453,26 @@ TRANSCRIPT_MESSAGE_MAX = 400 // 压缩时单条消息截断长度
 
 ## 9. 测试与验证
 
-### 9.1 现状（2026-10-25 实测）
+### 9.1 现状（2027-01-02 实测）
 
 ```
-Test Files  62 passed (62)
-Tests       438 passed (438)
-Duration    ~10s
+Test Files  4 failed | 65 passed (69)
+Tests       13 failed | 547 passed (560)
+Duration    ~13s
 ```
 
-覆盖：认证、RBAC、工作流解析/映射、运行队列/执行失败、调度、Job、模型加载/透视/统计、连接、审计、资源、仪表板、数据查询、AI 智能体（11 用例：成功、只读拦截、未知表、失败重试、追问、未配置、Key 加密、指定模型、跨模型拦截、压缩等）。
+失败清单（提交前需处理）：
+
+| 文件 | 失败数 | 原因 |
+|---|---|---|
+| `apps/server/test/assistant.test.ts` | 4 | 只读校验重试、未知表重试、指定模型/数据标签提示词、跨模型拦截等用例与当前 `assistant/service.ts` 行为不一致 |
+| `apps/server/test/dashboards.test.ts` | 6 | 用例仍按旧实现断言仪表板路由（含克隆/权限/共享等），与当前仅 CRUD 的路由不一致 |
+| `apps/server/test/roles.test.ts` | 2 | 仍断言 admin / 多角色能力数为 8，实际已新增第 9 项 `dashboard.export` |
+| `apps/server/test/guards.test.ts` | 1 | 同上（admin 能力长度 8 vs 实际 9） |
+
+前端类型检查通过：`pnpm --filter @hustserver/web exec tsc --noEmit -p tsconfig.json`（2027-01-02）。
+
+覆盖：认证、RBAC、工作流解析/映射、运行队列/执行失败、调度、Job、模型加载/透视/统计、连接、审计、资源、仪表板、数据查询、AI 智能体（成功、只读拦截、未知表、失败重试、追问、未配置、Key 加密、指定模型、跨模型拦截、压缩等）。
 
 ### 9.2 命令
 
@@ -451,6 +498,17 @@ pnpm build                                 # 全量构建
 
 | 提交 | 内容 |
 |---|---|
+| `972e52e` | 用户手册拆分移入 `docs/`，重拍功能截图，清理博客草稿 |
+| `fbeea6e` | 黑盒 UAT 自动化脚本与默认环境验收报告（111/111 通过） |
+| `ec37180` | 数据接口只读校验与强制超时（P1-1）、引擎输出路径沙箱（P1-6） |
+| `805c9d6` | 仪表板系统级增强（共享/订阅/告警/文件夹/RLS/通知/缓存）——**当前工作区将其部分回退，见 10.3** |
+| `7c39626` | 字段级数据血缘（lineage）+ UAT 自动化套件 |
+| `198799b` | 仪表板 AI 智能体与切片器/面板细节完善 |
+| `d5e0f5e` | 第四批功能教程、需求与设计文档、界面原型 |
+| `0f3bc13` | 仪表板第四批报表能力与 Electron 桌面端（`apps/desktop`） |
+| `75fe91e` | 更新锁文件（`@xyflow/react`、`html-to-image`） |
+| `a9d8636` | 界面主题与画布主题分离，首页审计趋势改直线图，Job 改全屏画布 |
+| `ce1b5d3` | 博客与截图，`HANDOVER.md` 更名 `HANDOFF.md` |
 | `bc05b3f` | **新增 AI 智能体 Text2SQL 与数据标签，补充 Alteryx 风格工作流节点**（33 文件，+3368/-56） |
 | `6fd30db` | 复刻 Power BI 视图/插入能力，新增书签播放与筛选器窗格 |
 | `d282030` | 仪表板补齐 Power BI 设计能力，新增 8 个 Alteryx 风格节点 |
@@ -460,15 +518,44 @@ pnpm build                                 # 全量构建
 
 ### 10.2 待办 / 已知不一致
 
-1. **`HANDOVER.md` → `HANDOFF.md` 更名未提交**（git 显示 `D HANDOVER.md` + `?? HANDOFF.md`）；提交时用 `git add -A` 让 Git 识别为改名。
-2. **`pnpm-lock 2.yaml`** 未跟踪，是旧锁文件副本，建议删除。
-3. **数据标签路由缺少单测**，需要时可补 `apps/server/test/models.test.ts` 风格用例。
-4. **AI 智能体只支持 DuckDB 模型**，SQL Server 直查是明确的下一迭代点。
-5. **NOTE.md 的 TODO**：预览模式下「点按钮弹出集中筛选器子窗体」尚未实现（已有切片器视觉对象覆盖大部分诉求，动手前先确认是否仍需要）。
-6. **README.md 略滞后**：未提到切片器 / 树状图 / 分解树 / AI 智能体 / 数据标签；`USERGUIDE.md` 更新较多，改文档时顺手补。
-7. **`~/.hustserver/app.db`、`hustserver.db`** 为 0 字节残留，可清理。
+1. **13 个失败用例待修复/对齐**（`assistant.test.ts` 4、`dashboards.test.ts` 6、`roles/guards.test.ts` 3，见 9.1）；其中 roles/guards 是新增 `dashboard.export` 后未同步断言。
+2. **工作区未提交改动的提交与取舍**（见 10.3）：先决定「仪表板协作能力回退」是恢复还是彻底清理，再统一提交。
+3. **仪表板协作能力半回退状态**：若确认放弃共享/版本/订阅/告警/RLS/文件夹/通知/embed，需同步删除残留文件（`dashboards/{subscriptions,folders,alerts}Repo.ts`、`modules/notifications/`、`features/dashboard/components/{ShareDashboardModal,DashboardHistoryModal}.tsx`、`dashboards/repo.ts` 中 share/version repo）并把 UAT/单测同步改齐。
+4. **数据标签路由缺少单测**，需要时可补 `apps/server/test/models.test.ts` 风格用例。
+5. **AI 智能体只支持 DuckDB 模型**，SQL Server 直查是明确的下一迭代点。
+6. **NOTE.md 的 TODO**：预览模式下「点按钮弹出集中筛选器子窗体」尚未实现（已有切片器视觉对象覆盖大部分诉求，动手前先确认是否仍需要）。
+7. **README.md 略滞后**：未提到切片器 / 树状图 / 分解树 / AI 智能体 / 数据标签 / `gauge`·`calendar`·`gantt`；`docs/` 下用户手册更新较多，改文档时顺手补。
+8. **`~/.hustserver/app.db`、`hustserver.db`** 为 0 字节残留，可清理。
 
-### 10.3 已讨论但未实施的方向（结论可直接沿用，不必重新分析）
+### 10.3 当前工作区未提交改动（2027-01-02）
+
+> 相对 `main`（`972e52e`）存在大量未提交改动，接手后先 `git status` / `git diff` 确认，不要直接覆盖。
+
+**A. 仪表板视觉增强（本会话，已验证）**
+
+- 涉及：`features/dashboard/{types.ts, lib/style.ts, lib/chart.ts, chartIcons.tsx, ChartRenderer.tsx, GaugeChart.tsx, CalendarChart.tsx, GanttChart.tsx, ReportCanvas.tsx, DashboardView.tsx, VisualizationsPane.tsx, SlicerWidgetView.tsx}`；服务端 `dashboardAgent/schema.ts` 白名单与提示词加入 `gauge`。
+- 新功能点见 5.2 末尾「卡片 / 页面 / 图表增强」。
+- 已通过前端 typecheck、后端/前端 build，并用浏览器走查 DMTest 仪表板验证。
+
+**B. 仪表板 AI 助手（工作区改动）**
+
+- 新增未跟踪：`apps/web/src/features/dashboard/agent/DashboardAgentPanel.tsx`、`apps/server/src/modules/dashboardAgent/chat.ts`；`/api/dashboard-agent/chat`、`/models` 已注册。
+- 删除：`agent/AgentDashboardDrawer.tsx`、`agent/useDashboardAgent.ts`（设计器内「AI 生成」抽屉）；`DashboardEditorPage.tsx` 移除「AI 生成」按钮，只保留「AI 助手」`DashboardAgentPanel`。
+- `DashboardListPage.tsx` 新增「AI 创建仪表板」（新建空仪表板 → `/dashboards/:id?agent=<描述>`）。
+- `DashboardView.tsx` 等有伴随清理改动（diff 较大，含删除协作相关 UI）。
+
+**C. 服务端仪表板协作能力回退（更早的未提交改动，需确认去留）**
+
+- `migrate.ts` 不再创建 `dashboard_shares` / `dashboard_versions` / `notifications` / `dashboard_subscriptions` / `dashboard_alerts` / `model_rls_rules` / `dashboard_folders` 表，也移除了 `dashboards.folder_id`、`users.profile` 的兼容迁移。
+- `dashboards/routes.ts` 仅保留 CRUD；`models/routes.ts` 移除 RLS 路由；`server.ts` 不再注册 `embedRouteHandler` 与 `notificationRoutes`。
+- 仓库里仍残留相关 repo 与前端弹窗文件（见 10.2 第 3 条），属于半回退状态。
+- `assistant/service.ts` 仅有格式调整。
+
+**D. 其它**
+
+- 删除的文档/报告：`DEVLOG.md`、`FDD.md`、`FDD_DASHBOARD_AGENT.md`、`INIT.md`、`REQ.md`、`uat-report-2026-11-16/` 等；测试脚本 `TEST/UAT/automation/**` 有修改；未跟踪 `.trae/specs/dashboard-enhancements/`（仪表板系统增强 spec）与 UAT 运行时产物（已被 `.gitignore` 覆盖部分）。
+
+### 10.4 已讨论但未实施的方向（结论可直接沿用，不必重新分析）
 
 **A. 后端进程拆分（工作流/仪表板 vs 定时任务）**
 
@@ -528,7 +615,7 @@ pnpm build                                 # 全量构建
 | 卸载 macOS 服务 | `bash scripts/install-macos-service.sh --uninstall` |
 | 查看服务状态 | `launchctl list \| grep com.hustserver.app` |
 | 服务日志 | `~/Library/Logs/HUSTServer/stdout.log` / `stderr.log` |
-| 数据目录 | `~/.hustserver` |
+| 数据目录 | `~/.hustserver`（默认）；本机 DEV 实测用 `~/hustserver/DEV`（`HUSTSERVER_DATA_DIR` 覆盖） |
 | 资源库目录 | `apps/web/DATA` |
 | 查后端进程 | `ps -eo pid,command \| grep dist/index.js` |
 

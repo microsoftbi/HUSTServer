@@ -31,7 +31,7 @@ import {
   TooltipTrigger,
 } from "@bi/components/ui/tooltip";
 import { cn, uid } from "@bi/lib/utils";
-import { AGG_LABELS, autoTitle, CHART_TYPE_LABELS, wellLabels } from "@bi/lib/chart";
+import { AGG_LABELS, autoTitle, CHART_TYPE_LABELS, colorAt, wellLabels } from "@bi/lib/chart";
 import { axisFields, measureKey } from "@bi/lib/aggregate";
 import {
   SLICER_TYPE_LABELS,
@@ -53,7 +53,9 @@ import {
 } from "@bi/lib/conditional";
 import type {
   AggregateFn,
+  BarOptions,
   ButtonAction,
+  CalendarOptions,
   ChartType,
   ChartWidget,
   Column,
@@ -62,6 +64,9 @@ import type {
   Dataset,
   DecorationConfig,
   DecompositionConfig,
+  GanttOptions,
+  GaugeOptions,
+  KpiOptions,
   MapRegion,
   Measure,
   ReferenceBand,
@@ -125,6 +130,19 @@ const REFERENCE_TYPES: ChartType[] = [
   "stackedArea",
   "combo",
 ];
+
+/** 支持柱形增强（隐藏坐标轴 / 圆角 / 数值标签 / 渐变 / 条纹 / 分类自定义色）的类型 */
+const BAR_TYPES: ChartType[] = [
+  "bar",
+  "stackedBar",
+  "stackedBar100",
+  "horizontalBar",
+  "horizontalStackedBar",
+  "combo",
+];
+
+/** 堆叠类柱形图 */
+const STACKED_TYPES: ChartType[] = ["stackedBar", "stackedBar100", "horizontalStackedBar"];
 
 type WellKind = "dimension" | "series" | "measure";
 type PaneTab = "build" | "format" | "analytics";
@@ -757,7 +775,7 @@ export function VisualizationsPane({
             </div>
           ) : tab === "format" ? (
             <div className="mt-2 min-h-0 flex-1 overflow-auto p-3">
-              <FormatSection widget={widget} onChange={onChange} />
+              <FormatSection widget={widget} onChange={onChange} dataset={dataset} />
             </div>
           ) : (
             /* 分析页签：搜索框 + 参考线 / 目标带分区（对齐 Power BI「分析」） */
@@ -795,9 +813,11 @@ export function VisualizationsPane({
 function FormatSection({
   widget,
   onChange,
+  dataset,
 }: {
   widget: ChartWidget | null;
   onChange: (patch: Partial<ChartWidget>) => void;
+  dataset: Dataset | undefined;
 }) {
   if (!widget) {
     return (
@@ -1133,6 +1153,82 @@ function FormatSection({
           ]}
           onChange={(v) => setStyle({ shadow: v as WidgetShadow })}
         />
+        <ToggleRow
+          id="fmt-gradient-on"
+          label="背景渐变"
+          checked={!!st.gradient}
+          onChange={(checked) =>
+            setStyle({
+              gradient: checked
+                ? { from: "#ffffff", to: "#f1f5f9", angle: 135 }
+                : null,
+            })
+          }
+        />
+        {st.gradient ? (
+          <>
+            <ColorRow
+              id="fmt-gradient-from"
+              label="渐变起始色"
+              value={st.gradient.from}
+              onChange={(v) =>
+                setStyle({ gradient: { ...st.gradient!, from: v } })
+              }
+            />
+            <ColorRow
+              id="fmt-gradient-to"
+              label="渐变结束色"
+              value={st.gradient.to}
+              onChange={(v) => setStyle({ gradient: { ...st.gradient!, to: v } })}
+            />
+            <NumberRow
+              id="fmt-gradient-angle"
+              label="渐变角度"
+              min={0}
+              max={360}
+              value={st.gradient.angle}
+              onChange={(v) =>
+                setStyle({ gradient: { ...st.gradient!, angle: v } })
+              }
+            />
+          </>
+        ) : null}
+        <NumberRow
+          id="fmt-blur"
+          label="背景模糊（毛玻璃）"
+          min={0}
+          max={40}
+          value={st.backdropBlur ?? 0}
+          onChange={(v) => setStyle({ backdropBlur: v })}
+        />
+        <ToggleRow
+          id="fmt-glow-on"
+          label="外发光"
+          checked={!!st.glow}
+          onChange={(checked) =>
+            setStyle({
+              glow: checked ? { color: "#3b82f6", blur: 18 } : null,
+            })
+          }
+        />
+        {st.glow ? (
+          <>
+            <ColorRow
+              id="fmt-glow-color"
+              label="发光颜色"
+              value={st.glow.color}
+              onChange={(v) => setStyle({ glow: { ...st.glow!, color: v } })}
+            />
+            <NumberRow
+              id="fmt-glow-blur"
+              label="发光半径"
+              min={0}
+              max={60}
+              value={st.glow.blur}
+              onChange={(v) => setStyle({ glow: { ...st.glow!, blur: v } })}
+            />
+          </>
+        ) : null}
         <Button
           size="sm"
           variant="ghost"
@@ -1159,6 +1255,21 @@ function FormatSection({
             }
           />
         </FormatGroup>
+      ) : null}
+      {BAR_TYPES.includes(widget.type) ? (
+        <BarFormatSection widget={widget} onChange={onChange} dataset={dataset} />
+      ) : null}
+      {widget.type === "gauge" ? (
+        <GaugeFormatSection widget={widget} onChange={onChange} />
+      ) : null}
+      {widget.type === "kpi" ? (
+        <KpiFormatSection widget={widget} onChange={onChange} />
+      ) : null}
+      {widget.type === "calendar" ? (
+        <CalendarFormatSection widget={widget} onChange={onChange} />
+      ) : null}
+      {widget.type === "gantt" ? (
+        <GanttFormatSection widget={widget} onChange={onChange} dataset={dataset} />
       ) : null}
       {CONDITIONAL_TYPES.includes(widget.type) ? (
         <ConditionalFormatSection
@@ -1268,6 +1379,436 @@ function FormatSection({
         <DecompositionFormat widget={widget} onChange={onChange} />
       ) : null}
     </div>
+  );
+}
+
+/** 柱形 / 条形图增强分区：坐标轴与网格、圆角、柱宽、数值标签、渐变 / 条纹、分类自定义色 */
+function BarFormatSection({
+  widget,
+  onChange,
+  dataset,
+}: {
+  widget: ChartWidget;
+  onChange: (patch: Partial<ChartWidget>) => void;
+  dataset: Dataset | undefined;
+}) {
+  const cfg = widget.bar ?? {};
+  const update = (patch: Partial<BarOptions>) =>
+    onChange({ bar: { ...cfg, ...patch } });
+  const stacked = STACKED_TYPES.includes(widget.type);
+
+  // 分类自定义颜色：取维度列前若干个去重取值（日期列取值过长，不提供）
+  const dimension = widget.encoding.dimension;
+  const dimensionCol = dataset?.columns.find((c) => c.name === dimension);
+  const categories: string[] = [];
+  if (dataset && dimension && dimensionCol && dimensionCol.type !== "date") {
+    const colIdx = dataset.columns.findIndex((c) => c.name === dimension);
+    const seen = new Set<string>();
+    for (const row of dataset.rows) {
+      if (categories.length >= 12) break;
+      const raw = row[colIdx];
+      const label =
+        raw === null || raw === undefined || raw === "" ? "(空)" : String(raw);
+      if (seen.has(label)) continue;
+      seen.add(label);
+      categories.push(label);
+    }
+  }
+
+  return (
+    <FormatGroup title="柱形 / 条形">
+      <ToggleRow
+        id="fmt-bar-hide-axes"
+        label="隐藏坐标轴"
+        checked={!!cfg.hideAxes}
+        onChange={(v) => update({ hideAxes: v })}
+      />
+      <ToggleRow
+        id="fmt-bar-hide-grid"
+        label="隐藏网格线"
+        checked={!!cfg.hideGrid}
+        onChange={(v) => update({ hideGrid: v })}
+      />
+      <NumberRow
+        id="fmt-bar-radius"
+        label={stacked ? "圆角（堆叠顶部）" : "柱形圆角"}
+        min={0}
+        max={24}
+        value={cfg.cornerRadius ?? (stacked ? 0 : 3)}
+        onChange={(v) => update({ cornerRadius: v })}
+      />
+      <NumberRow
+        id="fmt-bar-size"
+        label="柱形宽度（0=自动）"
+        min={0}
+        max={120}
+        value={cfg.barSize ?? 0}
+        onChange={(v) => update({ barSize: v > 0 ? v : undefined })}
+      />
+      <ToggleRow
+        id="fmt-bar-labels"
+        label="显示数值标签"
+        checked={!!cfg.showValueLabels}
+        onChange={(v) => update({ showValueLabels: v })}
+      />
+      <ToggleRow
+        id="fmt-bar-gradient"
+        label="渐变填充"
+        checked={!!cfg.gradient}
+        onChange={(v) => update({ gradient: v })}
+      />
+      <SelectRow
+        id="fmt-bar-pattern"
+        label="填充纹理"
+        value={cfg.pattern ?? "none"}
+        options={[
+          { value: "none", label: "无" },
+          { value: "stripes", label: "斜条纹" },
+        ]}
+        onChange={(v) => update({ pattern: v as BarOptions["pattern"] })}
+      />
+      {categories.length > 0 ? (
+        <div className="space-y-0.5 pt-1">
+          <div className="text-[11px] text-muted-foreground">分类颜色</div>
+          {categories.map((label, i) => (
+            <ColorRow
+              key={label}
+              id={`fmt-bar-cat-${i}`}
+              label={label}
+              value={cfg.categoryColors?.[label] ?? ""}
+              fallback={colorAt(i)}
+              clearable
+              onChange={(v) => {
+                const next = { ...(cfg.categoryColors ?? {}) };
+                if (v) next[label] = v;
+                else delete next[label];
+                update({
+                  categoryColors:
+                    Object.keys(next).length > 0 ? next : undefined,
+                });
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
+    </FormatGroup>
+  );
+}
+
+/** 仪表盘（gauge）格式分区：中心数值、角度、厚度与端点 */
+function GaugeFormatSection({
+  widget,
+  onChange,
+}: {
+  widget: ChartWidget;
+  onChange: (patch: Partial<ChartWidget>) => void;
+}) {
+  const cfg = widget.gauge ?? {};
+  const update = (patch: Partial<GaugeOptions>) =>
+    onChange({ gauge: { ...cfg, ...patch } });
+  return (
+    <FormatGroup title="仪表盘" defaultOpen>
+      <SelectRow
+        id="fmt-gauge-center"
+        label="中心数值"
+        value={cfg.centerMode ?? "percent"}
+        options={[
+          { value: "percent", label: "首段占比" },
+          { value: "total", label: "合计" },
+          { value: "first", label: "首段值" },
+        ]}
+        onChange={(v) => update({ centerMode: v as GaugeOptions["centerMode"] })}
+      />
+      <div className="space-y-1 py-1">
+        <Label htmlFor="fmt-gauge-label" className="text-xs text-muted-foreground">
+          中心标签
+        </Label>
+        <Input
+          id="fmt-gauge-label"
+          value={cfg.centerLabel ?? ""}
+          onChange={(e) => update({ centerLabel: e.target.value })}
+          placeholder="留空使用首段分类名 / 合计"
+          className="h-7 text-xs"
+        />
+      </div>
+      <NumberRow
+        id="fmt-gauge-start"
+        label="起始角度"
+        min={0}
+        max={360}
+        value={cfg.startAngle ?? 180}
+        onChange={(v) => update({ startAngle: v })}
+      />
+      <NumberRow
+        id="fmt-gauge-sweep"
+        label="扫过角度"
+        min={30}
+        max={360}
+        value={cfg.sweepAngle ?? 180}
+        onChange={(v) => update({ sweepAngle: v })}
+      />
+      <NumberRow
+        id="fmt-gauge-thick"
+        label="环厚度"
+        min={4}
+        max={40}
+        value={cfg.thickness ?? 16}
+        onChange={(v) => update({ thickness: v })}
+      />
+      <ToggleRow
+        id="fmt-gauge-rounded"
+        label="圆角端点"
+        checked={cfg.rounded ?? true}
+        onChange={(v) => update({ rounded: v })}
+      />
+      <ColorRow
+        id="fmt-gauge-track"
+        label="轨道底色"
+        value={cfg.trackColor ?? ""}
+        fallback="#cbd5e1"
+        clearable
+        onChange={(v) => update({ trackColor: v })}
+      />
+    </FormatGroup>
+  );
+}
+
+/** 数值卡（KPI）格式分区：副标题、趋势、进度条、图标、数值颜色与字号、对齐 */
+function KpiFormatSection({
+  widget,
+  onChange,
+}: {
+  widget: ChartWidget;
+  onChange: (patch: Partial<ChartWidget>) => void;
+}) {
+  const cfg = widget.kpi ?? {};
+  const update = (patch: Partial<KpiOptions>) =>
+    onChange({ kpi: { ...cfg, ...patch } });
+  const trend = cfg.trend ?? {};
+  return (
+    <FormatGroup title="数值卡" defaultOpen>
+      <div className="space-y-1 py-1">
+        <Label htmlFor="fmt-kpi-subtitle" className="text-xs text-muted-foreground">
+          副标题
+        </Label>
+        <Input
+          id="fmt-kpi-subtitle"
+          value={cfg.subtitle ?? ""}
+          onChange={(e) => update({ subtitle: e.target.value })}
+          placeholder="如：本月累计"
+          className="h-7 text-xs"
+        />
+      </div>
+      <div className="space-y-1 py-1">
+        <Label htmlFor="fmt-kpi-icon" className="text-xs text-muted-foreground">
+          图标（emoji 或字符）
+        </Label>
+        <Input
+          id="fmt-kpi-icon"
+          value={cfg.icon ?? ""}
+          onChange={(e) => update({ icon: e.target.value })}
+          placeholder="如：💰"
+          className="h-7 text-xs"
+        />
+      </div>
+      <SelectRow
+        id="fmt-kpi-align"
+        label="对齐"
+        value={cfg.align ?? "center"}
+        options={[
+          { value: "left", label: "左" },
+          { value: "center", label: "中" },
+          { value: "right", label: "右" },
+        ]}
+        onChange={(v) => update({ align: v as KpiOptions["align"] })}
+      />
+      <ColorRow
+        id="fmt-kpi-color"
+        label="数值颜色"
+        value={cfg.valueColor ?? ""}
+        fallback="#2563eb"
+        clearable
+        onChange={(v) => update({ valueColor: v })}
+      />
+      <NumberRow
+        id="fmt-kpi-size"
+        label="数值字号（0=自动）"
+        min={0}
+        max={96}
+        value={cfg.valueFontSize ?? 0}
+        onChange={(v) => update({ valueFontSize: v > 0 ? v : undefined })}
+      />
+      <div className="space-y-1 py-1">
+        <Label htmlFor="fmt-kpi-trend" className="text-xs text-muted-foreground">
+          趋势 / 对比文本
+        </Label>
+        <Input
+          id="fmt-kpi-trend"
+          value={trend.text ?? ""}
+          onChange={(e) =>
+            update({ trend: { ...trend, text: e.target.value } })
+          }
+          placeholder="如：12.5%"
+          className="h-7 text-xs"
+        />
+      </div>
+      <SelectRow
+        id="fmt-kpi-trend-dir"
+        label="趋势方向"
+        value={trend.direction ?? "up"}
+        options={[
+          { value: "up", label: "上升" },
+          { value: "down", label: "下降" },
+          { value: "flat", label: "持平" },
+        ]}
+        onChange={(v) =>
+          update({ trend: { ...trend, direction: v as "up" | "down" | "flat" } })
+        }
+      />
+      <NumberRow
+        id="fmt-kpi-progress"
+        label="进度条（0=不显示）"
+        min={0}
+        max={100}
+        value={cfg.progress ?? 0}
+        onChange={(v) => update({ progress: v > 0 ? v : undefined })}
+      />
+      <ColorRow
+        id="fmt-kpi-progress-color"
+        label="进度条颜色"
+        value={cfg.progressColor ?? ""}
+        fallback="#2563eb"
+        clearable
+        onChange={(v) => update({ progressColor: v })}
+      />
+    </FormatGroup>
+  );
+}
+
+/** 日历视觉对象格式分区 */
+function CalendarFormatSection({
+  widget,
+  onChange,
+}: {
+  widget: ChartWidget;
+  onChange: (patch: Partial<ChartWidget>) => void;
+}) {
+  const cfg = widget.calendar ?? {};
+  const update = (patch: Partial<CalendarOptions>) =>
+    onChange({ calendar: { ...cfg, ...patch } });
+  return (
+    <FormatGroup title="日历" defaultOpen>
+      <SelectRow
+        id="fmt-cal-week"
+        label="一周起始"
+        value={String(cfg.weekStart ?? 1)}
+        options={[
+          { value: "1", label: "周一" },
+          { value: "0", label: "周日" },
+        ]}
+        onChange={(v) => update({ weekStart: v === "0" ? 0 : 1 })}
+      />
+      <SelectRow
+        id="fmt-cal-mark"
+        label="日期标记"
+        value={cfg.markStyle ?? "dot"}
+        options={[
+          { value: "dot", label: "圆点" },
+          { value: "value", label: "数值" },
+        ]}
+        onChange={(v) => update({ markStyle: v as CalendarOptions["markStyle"] })}
+      />
+      <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+        日期取「日期」字段，数值取首个度量的汇总；未放度量时按行数计数。
+      </p>
+    </FormatGroup>
+  );
+}
+
+/** 甘特图视觉对象格式分区：起止日期、进度字段、刻度与颜色 */
+function GanttFormatSection({
+  widget,
+  onChange,
+  dataset,
+}: {
+  widget: ChartWidget;
+  onChange: (patch: Partial<ChartWidget>) => void;
+  dataset: Dataset | undefined;
+}) {
+  const cfg = widget.gantt ?? {};
+  const update = (patch: Partial<GanttOptions>) =>
+    onChange({ gantt: { ...cfg, ...patch } });
+  const columns = dataset?.columns ?? [];
+  const dateCols = columns.filter((c) => c.type === "date");
+  const numericCols = columns.filter((c) => c.type === "number");
+  const dateFieldOptions = (dateCols.length > 0 ? dateCols : columns).map((c) => ({
+    value: c.name,
+    label: c.name,
+  }));
+  const progressOptions = [
+    { value: "__none__", label: "无" },
+    ...numericCols.map((c) => ({ value: c.name, label: c.name })),
+  ];
+  return (
+    <FormatGroup title="甘特图" defaultOpen>
+      {dateFieldOptions.length > 0 ? (
+        <>
+          <SelectRow
+            id="fmt-gantt-start"
+            label="开始日期"
+            value={cfg.startField ?? dateFieldOptions[0].value}
+            options={dateFieldOptions}
+            onChange={(v) => update({ startField: v })}
+          />
+          <SelectRow
+            id="fmt-gantt-end"
+            label="结束日期"
+            value={
+              cfg.endField ??
+              dateFieldOptions[1]?.value ??
+              dateFieldOptions[0].value
+            }
+            options={dateFieldOptions}
+            onChange={(v) => update({ endField: v })}
+          />
+        </>
+      ) : (
+        <p className="py-1 text-[11px] leading-relaxed text-muted-foreground">
+          数据集没有可用字段，无法设置时间轴。
+        </p>
+      )}
+      <SelectRow
+        id="fmt-gantt-progress"
+        label="进度字段"
+        value={cfg.progressField ?? "__none__"}
+        options={progressOptions}
+        onChange={(v) =>
+          update({ progressField: v === "__none__" ? undefined : v })
+        }
+      />
+      <SelectRow
+        id="fmt-gantt-scale"
+        label="时间刻度"
+        value={cfg.scale ?? "day"}
+        options={[
+          { value: "day", label: "日" },
+          { value: "week", label: "周" },
+          { value: "month", label: "月" },
+        ]}
+        onChange={(v) => update({ scale: v as GanttOptions["scale"] })}
+      />
+      <ColorRow
+        id="fmt-gantt-color"
+        label="任务条颜色"
+        value={cfg.color ?? ""}
+        fallback="#2563eb"
+        clearable
+        onChange={(v) => update({ color: v })}
+      />
+      <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+        每行渲染为一根任务条，任务名取「任务」字段；不设置颜色时按调色板轮换。
+      </p>
+    </FormatGroup>
   );
 }
 
